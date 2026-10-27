@@ -16,6 +16,14 @@
 
 const WHATSAPP_GENERAL_MESSAGE =
   "Olá! Vim pelo site da Strukti Soluções e quero conversar com vocês.";
+/**
+ * Mensagem do piloto do replay (docs/landing-copy.md, "Mensagens prontas do
+ * WhatsApp"): 3 linhas, e as quebras fazem parte da mensagem (o
+ * encodeURIComponent troca cada uma por %0A). Só no botão do piloto da página
+ * do replay (§10.1 e §10.9); a landing não a usa.
+ */
+const WHATSAPP_REPLAY_MESSAGE =
+  "Olá! Vim pelo site da Strukti Soluções e quero o piloto gratuito do replay na minha quadra.\nCidade:\nQuantas quadras:";
 
 /**
  * Fase de um produto, mostrada no selo (spec §3.4). O texto de cada selo
@@ -149,6 +157,7 @@ const HERO_EXPANSAO_TITLE_LINES = ["Tecnologia que trabalha", "em silêncio"] as
 export const landingContent = {
   whatsappMessages: {
     general: WHATSAPP_GENERAL_MESSAGE,
+    replay: WHATSAPP_REPLAY_MESSAGE,
   },
 
   statusLabels: {
@@ -223,6 +232,10 @@ export const landingContent = {
       // catalogoUi.siteLink ("Ver o site"); docs/landing-copy.md §10.12,
       // aprovado pelo Thiago em 27/10/2026.
       siteLinkLabel: "Ver a página do replay",
+      // Botão do piloto (WhatsApp com whatsappMessages.replay), no topo e na
+      // chamada final da página do replay (docs/landing-copy.md §3, §10.1 e
+      // §10.9). A landing não o mostra: o painel do catálogo não tem WhatsApp.
+      cta: "Quero o piloto na minha quadra",
     },
   },
 
