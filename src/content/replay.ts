@@ -173,6 +173,11 @@ export const replayContent = {
     titulo: "Um dia na arena",
     intro: "Uma reserva do começo ao fim, do lado do jogador e do seu.",
     passos: PASSOS,
+    /** Os rótulos dos dois trilhos do indicador (aprovados pelo Thiago em 27/10/2026). */
+    lados: {
+      jogador: "Jogador",
+      dono: "Você",
+    },
   },
 
   /** §10.5: o `titulo` vai em destaque e o `texto` logo depois. */

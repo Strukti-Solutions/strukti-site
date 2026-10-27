@@ -10,6 +10,7 @@ Status: **aprovada pelo Thiago em 13/10/2026 para homologação** · Versão 2.2
 
 | Versão | Data | Status | O que fez |
 |---|---|---|---|
+| 2.3.2 | 27/10/2026 | **Rótulos aprovados pelo Thiago** (27/10/2026) | Dois textos novos em 10.4, os rótulos dos trilhos do indicador de "Um dia na arena": `replay.diaNaArena.lados.jogador` ("Jogador") e `replay.diaNaArena.lados.dono` ("Você"). Nenhum outro texto muda |
 | 2.3.1 | 27/10/2026 | Ajuste previsto na nota de 10.11, depois dos prints | Um alternativo de 10.11 conferido contra o print da Tarefa B5 e ajustado: `folha-qr` (o QR desfocado no print). O de `painel-agenda` chegou a mudar e voltou ao texto aprovado, porque o print da agenda espera o sandbox do Asaas (Q25). Nenhum outro texto muda |
 | 2.3 | 27/10/2026 | **Seção 10 aprovada pelo Thiago** (27/10/2026); o resto do documento não muda nesta versão, fora o rótulo `produtos.replay.siteLinkLabel` de §3 (10.12) | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
 | **2.2** | 13/10/2026 | **Aprovada pelo Thiago para homologação** (13/10/2026) | Revisão depois da prévia: o replay vira um produto como os outros, com 3 cartões no mesmo formato numa seção só; um link por produto na barra do topo; hero de marca em 3 opções; saem o bloco do piloto, os 3 passos, o plano mensal e as dúvidas do piloto |
@@ -968,6 +969,13 @@ Status: **aprovada pelo Thiago em 27/10/2026**, com as recomendações da revis�
 *Nota: os 6 passos da spec §5.4, alternando jogador e dono (Q14). Fontes: `[0]`, Jogador ("acha a arena por nome, endereço ou no mapa", "horários livres com preço") e Pagamento ("Pix ou cartão", "horário segurado por 10 minutos"; no app, a busca casa nome, rua, bairro, cidade e UF); `[1]`, Dono ("agenda", "e-mail de reserva paga"); `[2]`, Dono ("imprime a folha com o QR da arena"; no app, o QR abre a página da arena) e Replay (o lance só existe com o aperto); `[3]`, Replay; `[4]`, Jogador ("assiste, baixa e compartilha") e Replay (7 dias); `[5]`, Dono ("vê se a câmera está online, os botões e os lances da quadra"). O passo 3 usa a folha do QR porque "o jogo acontece" não tem tela própria no sistema, e a spec §5.4 pede um print real ou o render do botão em cada passo (por isso não fica `tela: null`); o texto liga a folha ao dia na arena: quem chega enquanto o time joga reserva o próximo horário pela página da arena. "Já pago" vale para o pagamento online, que a página só anuncia depois do portão de Q21. [proposta]*
 
 *Nota para o Dev: o `titulo` e o `texto` de cada passo ficam inteiros no HTML do servidor (Review Focus 3); a tela ilustra o passo e leva o alternativo da tabela de 10.11. No passo 4, o render do botão (`cartao-loop`) é decorativo (alternativo vazio), porque o texto do passo já diz o que ele mostra, e o selo "Ilustração do conceito" fica visível ao lado.*
+
+Rótulos dos dois trilhos do indicador (o de cima é o do jogador, ao lado do desenho do celular; o de baixo, o do dono, ao lado do desenho do painel):
+
+- **`replay.diaNaArena.lados.jogador` (rótulo do trilho do jogador):** Jogador
+- **`replay.diaNaArena.lados.dono` (rótulo do trilho do dono):** Você
+
+*Nota: aprovado pelo Thiago em 27/10/2026 (pergunta (2) da revisão da B7, no plano da página, Tarefa B9). O indicador mostrava quem age só por dois desenhos pequenos; os rótulos dizem com palavras, e "Você" fala com o dono, como o resto da página ("a sua agenda", "Você acompanha pelo painel"). Aparecem com a sequência presa, lado a lado e em pilha (no celular, cabem sem apertar as marcas dos passos). O indicador é decorativo: o texto de cada passo diz quem faz o quê. Na mesma data, o Thiago decidiu que o passo 3 ("O jogo acontece") não acende nenhum dos dois lados (pergunta (1)): o time joga, quem espera lê o QR, e a folha é do dono.*
 
 ### 10.5 O que muda para você
 
