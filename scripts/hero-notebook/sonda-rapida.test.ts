@@ -46,7 +46,9 @@ function sonda(...args: string[]) {
   return { status: r.status, saida: `${r.stdout}${r.stderr}` };
 }
 
-describe("sonda-rapida.js: só aprova o que mediu", () => {
+// Cada caso chama o ffmpeg (gerar o master e ler os quadros): com a suíte
+// inteira rodando ao mesmo tempo, os 5 s padrão do Vitest não bastam.
+describe("sonda-rapida.js: só aprova o que mediu", { timeout: 30_000 }, () => {
   it("com o master inexistente (o ffmpeg falha), sai com 1", () => {
     const { status, saida } = sonda(join(pasta, "nao-existe.mkv"), "--caixas", caixas);
     expect(status).toBe(1);
