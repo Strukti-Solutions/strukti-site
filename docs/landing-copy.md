@@ -10,7 +10,7 @@ Status: **aprovada pelo Thiago em 13/10/2026 para homologação** · Versão 2.2
 
 | Versão | Data | Status | O que fez |
 |---|---|---|---|
-| 2.3 | 27/10/2026 | Proposta, **aguardando aprovação do Thiago só na seção 10**; o resto continua como aprovado na 2.2 | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
+| 2.3 | 27/10/2026 | Proposta, **aguardando aprovação do Thiago só na seção 10**; o resto do documento não muda nesta versão | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
 | **2.2** | 13/10/2026 | **Aprovada pelo Thiago para homologação** (13/10/2026) | Revisão depois da prévia: o replay vira um produto como os outros, com 3 cartões no mesmo formato numa seção só; um link por produto na barra do topo; hero de marca em 3 opções; saem o bloco do piloto, os 3 passos, o plano mensal e as dúvidas do piloto |
 | 2.1 | 13/10/2026 | Proposta, **substituída pela 2.2** sem ter sido aprovada | Hero com a cena do replay, chamada única por público, "Como funciona" de volta, bloco "Piloto gratuito", dúvidas do dono de quadra, Dúvidas antes do Contato, sem o estacionamento |
 | 2.0 | 03/10/2026 | Aprovada pelo Thiago; **substituída pela 2.2** | Home nova da marca-mãe (hardware + IA), ADR-009 |
@@ -953,7 +953,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
    - **`texto`:** O horário entra na agenda do painel, já pago, e chega o e-mail de reserva paga. Ninguém precisou mandar mensagem nem anotar no caderno.
 3. `passos[2]`: `id: "jogo"`, `tela: "folha-qr"` (computador)
    - **`titulo`:** O jogo acontece
-   - **`texto`:** Enquanto o time joga, a câmera filma a quadra, mas o lance só é salvo quando alguém aperta o botão. À vista na arena, a folha com o QR, impressa pelo painel, leva quem chega direto à página da sua arena, para a próxima reserva.
+   - **`texto`:** Enquanto o time joga, a câmera filma a quadra. O lance só é salvo quando alguém aperta o botão. Quem está esperando lê o QR da folha impressa pelo painel e já reserva o próximo horário.
 4. `passos[3]`: `id: "botao"`, `tela: "botao"` (render do botão, com o selo "Ilustração do conceito")
    - **`titulo`:** O jogador aperta o botão
    - **`texto`:** Saiu um lance bonito? Ele aperta o botão na beira da quadra, e o sistema salva os últimos 30 segundos da câmera daquela quadra e envia o lance para a nuvem.
@@ -962,7 +962,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
    - **`texto`:** Em "Minhas reservas", o jogador assiste ao lance, baixa o vídeo ou compartilha com o time. O lance fica guardado por 7 dias.
 6. `passos[5]`: `id: "painel"`, `tela: "painel-camera-lances"` (computador)
    - **`titulo`:** Você acompanha pelo painel
-   - **`texto`:** No painel, você vê se a câmera de cada quadra está online, os botões ativos e os lances gravados.
+   - **`texto`:** No painel, você vê se a câmera de cada quadra está online, os botões da quadra e os lances gravados.
 
 *Nota: os 6 passos da spec §5.4, alternando jogador e dono (Q14). Fontes: `[0]`, Jogador ("acha a arena por nome, endereço ou no mapa", "horários livres com preço") e Pagamento ("Pix ou cartão", "horário segurado por 10 minutos"; no app, a busca casa nome, rua, bairro, cidade e UF); `[1]`, Dono ("agenda", "e-mail de reserva paga"); `[2]`, Dono ("imprime a folha com o QR da arena"; no app, o QR abre a página da arena) e Replay (o lance só existe com o aperto); `[3]`, Replay; `[4]`, Jogador ("assiste, baixa e compartilha") e Replay (7 dias); `[5]`, Dono ("vê se a câmera está online, os botões e os lances da quadra"). O passo 3 usa a folha do QR porque "o jogo acontece" não tem tela própria no sistema, e a spec §5.4 pede um print real ou o render do botão em cada passo (por isso não fica `tela: null`); o texto liga a folha ao dia na arena: quem chega enquanto o time joga reserva o próximo horário pela página da arena. "Já pago" vale para o pagamento online, que a página só anuncia depois do portão de Q21. [proposta]*
 
@@ -975,7 +975,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`itens[0].titulo`:** O horário livre fica à vista
   - **`itens[0].texto`:** O jogador vê os horários livres de cada quadra com o preço, até 30 dias à frente, e reserva sozinho, sem esperar resposta no WhatsApp.
   - **`itens[1].titulo`:** O dinheiro entra na reserva
-  - **`itens[1].texto`:** Em vez de você cobrar um por um, o jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto na conta de pagamento da arena, numa divisão automática. Se ele não paga em 10 minutos, o horário volta a ficar livre.
+  - **`itens[1].texto`:** Em vez de você cobrar um por um, o jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto na conta de pagamento da arena, numa divisão automática. Se ele não pagar em 10 minutos, o horário volta a ficar livre.
   - **`itens[2].titulo`:** Cancelamento com prazo
   - **`itens[2].texto`:** Pelo site, o jogador só cancela até 24 horas antes do jogo, e na véspera ele recebe um lembrete por e-mail. Se ele cancelar, o horário volta a ficar livre na hora, e você recebe o aviso.
   - **`itens[3].titulo`:** A agenda sai do caderno
@@ -995,7 +995,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`itens[1].titulo`:** A câmera
   - **`itens[1].texto`:** Fica fixa, filmando a quadra. No aperto, o sistema guarda os últimos 30 segundos dela.
   - **`itens[2].titulo`:** O Wi-Fi da arena
-  - **`itens[2].texto`:** O equipamento da quadra usa o Wi-Fi da própria arena para enviar o lance.
+  - **`itens[2].texto`:** A câmera e o botão usam o Wi-Fi da própria arena: a câmera manda o vídeo para a nuvem, e o botão, o aperto.
   - **`itens[3].titulo`:** A nuvem
   - **`itens[3].texto`:** O lance fica guardado na nuvem por 7 dias, para o jogador assistir e baixar. Depois, é apagado sozinho.
   - **`itens[4].titulo`:** O pagamento
@@ -1009,7 +1009,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`detalhes[4]`:** O mapa da busca de arenas é do OpenStreetMap.
   - **`detalhes[5]`:** A captura da câmera é um serviço próprio da Strukti, que guarda os últimos 30 segundos de vídeo e corta o lance quando o botão é apertado.
 
-*Nota: os 5 itens da spec §5.6, em linguagem de dono (Q5). Fontes: botão e câmera, Replay ("o botão grava o instante", "os últimos ~30 segundos da câmera daquela quadra"); Wi-Fi, Replay ("funciona com a internet da arena") e a dúvida aprovada da landing (§7, "O equipamento da quadra usa o Wi-Fi da própria arena"); nuvem, Replay (7 dias) e, no app, a limpeza diária que apaga o lance vencido; pagamento, Pagamento. A introdução segue o desenho do app (spec do app, 2026-10-16: o corte dos 30 s roda na nuvem; na quadra ficam só a câmera e o botão), e diz o que o dono vê (as reservas e os lances) em vez de "tudo", para não dar a entender um relatório financeiro no painel (§6.2). O botão não aparece como produto pronto para venda (§6.2): a página diz onde ele fica e o que faz, e a imagem dele leva "Ilustração do conceito". [proposta]*
+*Nota: os 5 itens da spec §5.6, em linguagem de dono (Q5). Fontes: botão e câmera, Replay ("o botão grava o instante", "os últimos ~30 segundos da câmera daquela quadra"); Wi-Fi, Replay ("funciona com a internet da arena") e a dúvida aprovada da landing (§7, "O equipamento da quadra usa o Wi-Fi da própria arena"), com o que passa por ele dito com precisão: no app, a nuvem puxa o vídeo de cada câmera o tempo todo (o corte dos 30 s é feito lá), então a internet da arena leva o vídeo da câmera, e não só o lance (revisão de 27/10); nuvem, Replay (7 dias) e, no app, a limpeza diária que apaga o lance vencido; pagamento, Pagamento. A introdução segue o desenho do app (spec do app, 2026-10-16: o corte dos 30 s roda na nuvem; na quadra ficam só a câmera e o botão), e diz o que o dono vê (as reservas e os lances) em vez de "tudo", para não dar a entender um relatório financeiro no painel (§6.2). O botão não aparece como produto pronto para venda (§6.2): a página diz onde ele fica e o que faz, e a imagem dele leva "Ilustração do conceito". [proposta]*
 
 *Nota: o bloco recolhido traz só o que a spec §6.3 lista, sem fabricante de câmera e sem o caminho técnico da captura. O título "O que tem por trás" é de propósito simples: o bloco é para quem quer saber, e o resto da seção fala do que o dono vê. [proposta]*
 
@@ -1038,21 +1038,21 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
 - **`replay.duvidas.titulo` (H2):** Dúvidas de quem tem quadra
 - **`replay.duvidas.itens` (nesta ordem):**
   - **`itens[0].pergunta`:** O replay precisa de internet?
-  - **`itens[0].resposta`:** Precisa. O equipamento da quadra usa o Wi-Fi da própria arena para enviar os lances. Os jogadores veem os lances no celular, com a internet deles. Se a internet da sua arena for uma dúvida, falamos disso na conversa.
+  - **`itens[0].resposta`:** Precisa. A câmera e o botão usam o Wi-Fi da própria arena para mandar o vídeo e o aperto para a nuvem. Os jogadores veem os lances no celular, com a internet deles. Se a internet da sua arena for uma dúvida, falamos disso na conversa.
   - **`itens[1].pergunta`:** O jogador precisa baixar algum aplicativo?
-  - **`itens[1].resposta`:** Não. Ele precisa de um celular com internet e de criar uma conta com nome, e-mail e senha. A reserva, o pagamento e o lance abrem no navegador.
+  - **`itens[1].resposta`:** Não. Ele precisa de um celular com internet e de criar uma conta com nome, e-mail e senha. A reserva, o pagamento e o lance abrem no navegador. Para pagar online, ele informa o CPF na página de pagamento.
   - **`itens[2].pergunta`:** Quem recebe o lance?
   - **`itens[2].resposta`:** Quem fez a reserva pelo site, em "Minhas reservas", com os lances daquela reserva. Os amigos do time recebem quando ele compartilha. Por isso, o replay também é um motivo para o jogador reservar pelo sistema da arena.
   - **`itens[3].pergunta`:** Onde fica o dinheiro das reservas?
   - **`itens[3].resposta`:** Na conta de pagamento da arena, no Asaas. O jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto nessa conta, numa divisão automática. O extrato fica lá mesmo. As tarifas do pagamento online a gente explica na conversa.
   - **`itens[4].pergunta`:** E se eu não quiser o pagamento online?
-  - **`itens[4].resposta`:** Dá para usar sem ele. Sem conta de pagamento ligada, a reserva fica como "pagar na arena": o jogador reserva pelo site e paga aí, como hoje. A agenda, o lembrete da véspera e o replay funcionam do mesmo jeito.
+  - **`itens[4].resposta`:** Dá para usar sem ele. Sem conta de pagamento ligada, a reserva fica como "pagar na arena": o jogador reserva pelo site e paga na arena, como hoje. A agenda, o lembrete da véspera e o replay funcionam do mesmo jeito.
   - **`itens[5].pergunta`:** Quanto tempo o lance fica guardado?
   - **`itens[5].resposta`:** 7 dias. Depois, ele é apagado sozinho. Enquanto isso, o lance aparece só para quem fez a reserva e no painel da arena.
   - **`itens[6].pergunta`:** Quanto custa?
   - **`itens[6].resposta`:** Nas primeiras quadras, o piloto é gratuito. As condições, e o que vem depois do piloto, a gente combina na conversa.
 
-*Nota: as perguntas da spec §5.8, mais "Quem recebe o lance?" (Q11, para não ficar dúvida de que o lance é da reserva) e "Quanto custa?" (a primeira objeção do dono; a resposta não tem preço, Q3). Fontes: `[0]`, a dúvida aprovada da landing (§7, `faq.items[4]`), com "lances" no lugar de "clipes"; `[1]`, spec §6.3 (app web) e, no app, a conta do jogador (nome, e-mail e senha); `[2]`, Jogador ("em 'Minhas reservas' [...] os lances da reserva") e Q11; `[3]`, Pagamento ("o valor cai direto na conta do dono (divisão automática)") e §6.2 (o extrato fica na conta de pagamento, não no painel); `[4]`, Pagamento ("arena sem conta de pagamento vinculada funciona com 'pagar na arena'"; no app, o lembrete da véspera vale para toda reserva confirmada); `[5]`, Replay (7 dias) e Dono ("vê [...] os lances da quadra"); `[6]`, Q3 e Q18. [proposta]*
+*Nota: as perguntas da spec §5.8, mais "Quem recebe o lance?" (Q11, para não ficar dúvida de que o lance é da reserva) e "Quanto custa?" (a primeira objeção do dono; a resposta não tem preço, Q3). Fontes: `[0]`, a dúvida aprovada da landing (§7, `faq.items[4]`), com a primeira frase mais precisa (a câmera manda o vídeo, não só o lance; ver a nota de 10.6); `[1]`, spec §6.3 (app web) e, no app, a conta do jogador (nome, e-mail e senha) e a página do Asaas, que pede nome e CPF a quem paga online; `[2]`, Jogador ("em 'Minhas reservas' [...] os lances da reserva") e Q11; `[3]`, Pagamento ("o valor cai direto na conta do dono (divisão automática)") e §6.2 (o extrato fica na conta de pagamento, não no painel); `[4]`, Pagamento ("arena sem conta de pagamento vinculada funciona com 'pagar na arena'"; no app, o lembrete da véspera vale para toda reserva confirmada); `[5]`, Replay (7 dias) e Dono ("vê [...] os lances da quadra"); `[6]`, Q3 e Q18. [proposta]*
 
 *Nota: "As tarifas do pagamento online a gente explica na conversa" está aí porque o valor não cai inteiro: no app, saem a tarifa do Asaas e a taxa da Strukti (é o que diz o e-mail "Nova reserva paga"). A página não diz quanto (Q3, Q21), mas também não pode dar a entender que cai o valor inteiro. Se o Thiago preferir, a frase sai e fica só "numa divisão automática" (pendência 5 de 10.13). [proposta]*
 
@@ -1092,7 +1092,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
 | `minhas-reservas-lance` | celular | passo 5 | `replay.telas.minhas-reservas-lance.alt` | "Minhas reservas" no celular, com o lance da reserva aberto e os botões "Baixar vídeo" e "Compartilhar". |
 | `painel-agenda` | computador e celular | passo 2 | `replay.telas.painel-agenda.alt` | A agenda do painel da Arena Exemplo, com as reservas do dia em cada quadra. |
 | `painel-horarios` | computador | fora dos passos | `replay.telas.painel-horarios.alt` | Os horários e os preços da Quadra 1 no painel, dia por dia da semana. |
-| `painel-camera-lances` | computador | passo 6 | `replay.telas.painel-camera-lances.alt` | A página da Quadra 1 no painel, com a câmera online, o botão ativo e a lista de lances gravados. |
+| `painel-camera-lances` | computador | passo 6 | `replay.telas.painel-camera-lances.alt` | A página da Quadra 1 no painel, com a câmera online, o botão cadastrado e a lista de lances gravados. |
 | `folha-qr` | computador | passo 3 | `replay.telas.folha-qr.alt` | A folha para imprimir, com o nome da Arena Exemplo e o QR que abre a página dela. |
 | Render do botão (`cartao-loop`) | — | passo 4 | — | Decorativo: alternativo vazio (o texto do passo diz o que ele mostra). |
 | Pôster do vídeo (`replay.jpg`) | — | topo | — | Vazio, como no catálogo: o botão de reproduzir já tem o nome "Assistir ao vídeo: Replay para quadras (52 s)", e o selo "Ilustração do conceito" é texto visível ao lado. |
