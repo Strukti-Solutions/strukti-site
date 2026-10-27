@@ -238,6 +238,10 @@ export const siteConfig = {
     desktop: { frames: 90, width: 1600, height: 1000 },
     celular: { frames: 45, width: 800, height: 900 },
   } as HeroSequenceSource,
+  // Página do replay (/replay). Ligar só depois dos portões da spec §8
+  // (docs/superpowers/specs/2026-10-26-pagina-replay-design.md). Para vê-la
+  // sem ligar aqui, PAGINA_REPLAY=1 no ambiente (src/lib/paginaReplay.ts).
+  paginaReplay: false as boolean,
   whatsapp: {
     number: "+55 83 99968-3670",
     link: "https://wa.me/5583999683670",
