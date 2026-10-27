@@ -16,7 +16,7 @@ const TAMANHOS_ARTE = "(min-width: 1024px) 640px, 100vw";
  * §10.4 dá ao passo a fonte Dono ("imprime a folha com o QR da arena"). No
  * texto, quem lê o QR é o jogador que espera; a revisão da B7 (27/10/2026)
  * deixou para o Thiago confirmar se o passo fica do dono, vira do jogador ou
- * fica sem lado aceso.
+ * fica sem lado aceso (pergunta registrada no plano, Tarefa B9).
  */
 const LADO: Record<PassoDia["id"], LadoDoPasso> = {
   reserva: "jogador",
