@@ -36,19 +36,18 @@ export const TOPBAR_WIDE_QUERY = "(min-width: 75em)";
  *
  * Fora da home (a página do replay), `base` é o endereço da home ("/"): as
  * âncoras da barra (marca, seções e produtos) viram `/#…` e levam de volta à
- * landing (spec 2026-10-26-pagina-replay, §5). `mensagemWhatsApp` troca a
- * mensagem pronta do botão do WhatsApp (na página do replay, a do piloto).
+ * landing (spec 2026-10-26-pagina-replay, §5). O WhatsApp da barra leva
+ * sempre a mensagem geral (docs/landing-copy.md, "Mensagens prontas do
+ * WhatsApp"), também na página do replay.
  */
 export function TopBar({
   linkBancada,
   linkReplay,
   base = "",
-  mensagemWhatsApp = landingContent.whatsappMessages.general,
 }: {
   linkBancada?: LinkBancada;
   linkReplay?: string;
   base?: string;
-  mensagemWhatsApp?: string;
 } = {}) {
   const { nav, whatsappButton, menuButton } = landingContent.header;
   const [open, setOpen] = useState(false);
@@ -214,7 +213,7 @@ export function TopBar({
               {linkBancada.label}
             </a>
           )}
-          <WhatsAppButton message={mensagemWhatsApp} compact className="topbar__whatsapp">
+          <WhatsAppButton message={landingContent.whatsappMessages.general} compact className="topbar__whatsapp">
             {whatsappButton}
           </WhatsAppButton>
         </nav>

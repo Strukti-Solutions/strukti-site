@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { landingContent } from "@/content/landing";
-import { REPLAY_PATH } from "@/lib/paginaReplay";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { motion } from "motion/react";
 import { useTapHover } from "@/lib/motion";
@@ -50,9 +49,8 @@ function overlaps(a: DOMRect, b: DOMRect) {
  * [data-hides-fab] da página que acabou de entrar — sem isso, a navegação
  * client-side mantinha os marcadores (e os listeners) da página anterior.
  *
- * Na página do replay, a mensagem pronta é a do piloto
- * (`whatsappMessages.replay`, spec 2026-10-26-pagina-replay, Q2), como os
- * outros botões do WhatsApp dela; no resto do site, a geral.
+ * A mensagem pronta é sempre a geral, em toda página, também na do replay
+ * (docs/landing-copy.md, "Botão flutuante do WhatsApp").
  */
 export function FloatingWhatsApp() {
   const { desktopLabel, accessibleName } = landingContent.floatingWhatsapp;
@@ -132,9 +130,7 @@ export function FloatingWhatsApp() {
   return (
     <motion.a
       ref={fabRef}
-      href={siteConfig.whatsapp.linkWithMessage(
-        pathname === REPLAY_PATH ? landingContent.whatsappMessages.replay : landingContent.whatsappMessages.general,
-      )}
+      href={siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.general)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={accessibleName}

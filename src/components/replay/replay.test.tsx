@@ -44,6 +44,7 @@ vi.mock("@/content/replay", async (importOriginal) => {
 
 const { video, cta } = landingContent.produtos.replay;
 const LINK_DO_PILOTO = siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.replay);
+const LINK_GERAL = siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.general);
 const ROTULO_ASSISTIR = catalogoUi.assistir
   .replace("{nome}", landingContent.produtos.replay.name)
   .replace("{duração}", video.durationLabel);
@@ -271,9 +272,10 @@ describe("seções da página do replay", () => {
     expect(screen.queryByText(landingContent.contato.title)).toBeNull();
     expect(screen.queryByText(landingContent.contato.intro)).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: form.title })).toBeTruthy();
-    // No formulário, o "fale pelo WhatsApp" também leva a mensagem do piloto.
+    // O formulário vem por referência (§10.9): o "Chame no WhatsApp" dele
+    // leva a mensagem geral ("Mensagens prontas do WhatsApp").
     expect(screen.getByRole("link", { name: form.whatsappAlternativeLinkLabel }).getAttribute("href")).toBe(
-      LINK_DO_PILOTO,
+      LINK_GERAL,
     );
     const app = screen.getByRole("link", { name: chamada.linkApp });
     expect(app.getAttribute("href")).toBe(replayContent.appUrl);
@@ -362,7 +364,7 @@ describe("página /replay", () => {
     expect(container.querySelector("footer.site-footer")).not.toBeNull();
   });
 
-  it("a barra do topo leva de volta à landing (/#…) e o WhatsApp dela leva a mensagem do piloto", () => {
+  it("a barra do topo leva de volta à landing (/#…), e o WhatsApp dela leva a mensagem geral", () => {
     render(<ReplayPage />);
     const nav = screen.getByRole("navigation", { name: "Principal" });
 
@@ -371,7 +373,7 @@ describe("página /replay", () => {
     expect(screen.getByRole("link", { name: siteConfig.brand }).getAttribute("href")).toBe("/#inicio");
     expect(
       within(nav).getByRole("link", { name: landingContent.header.whatsappButton }).getAttribute("href"),
-    ).toBe(LINK_DO_PILOTO);
+    ).toBe(LINK_GERAL);
 
     fireEvent.click(within(nav).getByRole("button", { name: "Produtos" }));
     const replay = within(nav).getByRole("link", { name: landingContent.produtos.replay.name });
@@ -379,6 +381,20 @@ describe("página /replay", () => {
     expect(
       within(nav).getByRole("link", { name: "Rota de Vendas" }).getAttribute("href"),
     ).toBe("/#rota-de-vendas");
+  });
+
+  // docs/landing-copy.md: a mensagem do piloto só nos botões "Quero o piloto
+  // na minha quadra" (§10.1 e §10.9); a barra, o formulário (por referência)
+  // e o rodapé, com a geral ("Mensagens prontas do WhatsApp").
+  it("a mensagem do piloto fica só nos dois botões do piloto; todo outro WhatsApp da página leva a geral", () => {
+    const { container } = render(<ReplayPage />);
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="https://wa.me/"]')];
+
+    const doPiloto = links.filter((link) => link.getAttribute("href") === LINK_DO_PILOTO);
+    expect(doPiloto.map((link) => link.textContent)).toEqual([cta, cta]);
+    const outros = links.filter((link) => !doPiloto.includes(link));
+    expect(outros.length).toBeGreaterThan(0);
+    for (const link of outros) expect(link.getAttribute("href"), link.textContent ?? "").toBe(LINK_GERAL);
   });
 
   it("com movimento reduzido, nada fica escondido à espera de uma entrada (versão parada)", () => {

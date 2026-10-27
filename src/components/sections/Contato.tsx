@@ -51,18 +51,17 @@ interface FormularioContatoProps {
    * "replay" (docs/landing-copy.md §10.9). Vale também no HTML do servidor.
    */
   interesseInicial?: Interest | "";
-  /** A mensagem dos links do WhatsApp do formulário (o "fale pelo WhatsApp" e o botão do sucesso). */
-  mensagemWhatsApp?: string;
 }
+
+/** A mensagem dos links do WhatsApp do formulário: sempre a geral (docs/landing-copy.md §8 e "Mensagens prontas"). */
+const MENSAGEM_WHATSAPP = landingContent.whatsappMessages.general;
 
 /**
  * O cartão do formulário de contato (MASTER §8.7), o mesmo na landing e na
- * chamada final da página do replay.
+ * chamada final da página do replay. Os links do WhatsApp dele (o "Chame no
+ * WhatsApp" e o botão da tela de sucesso) levam a mensagem geral nas duas.
  */
-export function FormularioContato({
-  interesseInicial = "",
-  mensagemWhatsApp = landingContent.whatsappMessages.general,
-}: FormularioContatoProps = {}) {
+export function FormularioContato({ interesseInicial = "" }: FormularioContatoProps = {}) {
   const { form } = landingContent.contato;
   const [status, setStatus] = useState<Status>("idle");
   const [submitErrorKind, setSubmitErrorKind] = useState<SubmitErrorKind>("generic");
@@ -167,7 +166,7 @@ export function FormularioContato({
           </h3>
           <p>{form.success.text.replace("{nome}", submittedName)}</p>
           <p>{form.success.text2}</p>
-          <WhatsAppButton message={mensagemWhatsApp}>
+          <WhatsAppButton message={MENSAGEM_WHATSAPP}>
             {form.success.button}
           </WhatsAppButton>
         </div>
@@ -348,7 +347,7 @@ export function FormularioContato({
             <p className="form-card__alt">
               {form.whatsappAlternativePrefix}
               <a
-                href={siteConfig.whatsapp.linkWithMessage(mensagemWhatsApp)}
+                href={siteConfig.whatsapp.linkWithMessage(MENSAGEM_WHATSAPP)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -362,7 +361,7 @@ export function FormularioContato({
                   <LinkedText
                     text={submitErrorKind === "rateLimit" ? form.rateLimitError : form.submitError}
                     linkLabel="fale com a gente pelo WhatsApp"
-                    href={siteConfig.whatsapp.linkWithMessage(mensagemWhatsApp)}
+                    href={siteConfig.whatsapp.linkWithMessage(MENSAGEM_WHATSAPP)}
                     external
                   />
                 </p>

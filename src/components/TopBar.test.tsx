@@ -39,9 +39,10 @@ describe("TopBar", () => {
   });
 
   // Página do replay (spec 2026-10-26, §5): a barra leva de volta à landing,
-  // e o WhatsApp leva a mensagem do piloto.
-  it("com base '/', as âncoras viram /#… (marca, seções e produtos); mensagemWhatsApp troca a mensagem do botão", () => {
-    render(<TopBar base="/" linkReplay="/replay" mensagemWhatsApp={landingContent.whatsappMessages.replay} />);
+  // e o WhatsApp dela continua com a mensagem geral (docs/landing-copy.md,
+  // "Mensagens prontas do WhatsApp").
+  it("com base '/', as âncoras viram /#… (marca, seções e produtos), e o WhatsApp segue com a mensagem geral", () => {
+    render(<TopBar base="/" linkReplay="/replay" />);
     const nav = screen.getByRole("navigation", { name: "Principal" });
 
     expect(screen.getByRole("link", { name: "Strukti Soluções" }).getAttribute("href")).toBe("/#inicio");
@@ -49,7 +50,7 @@ describe("TopBar", () => {
       expect(within(nav).getByRole("link", { name: item.label }).getAttribute("href")).toBe(`/${item.href}`);
     }
     expect(within(nav).getByRole("link", { name: landingContent.header.whatsappButton }).getAttribute("href")).toBe(
-      siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.replay),
+      siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.general),
     );
 
     fireEvent.click(within(nav).getByRole("button", { name: "Produtos" }));

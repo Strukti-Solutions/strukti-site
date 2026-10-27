@@ -149,18 +149,19 @@ describe("FloatingWhatsApp", () => {
     expect(fab.hasAttribute("inert")).toBe(true);
   });
 
-  // Spec da página do replay (2026-10-26, Q2): nela, todo WhatsApp leva a
-  // mensagem do piloto; no resto do site, a geral.
-  it("na página do replay, abre o WhatsApp com a mensagem do piloto; nas outras, com a geral", () => {
-    const { whatsappMessages } = landingContent;
+  // docs/landing-copy.md, "Botão flutuante do WhatsApp": "Usa a mensagem
+  // geral", em toda página, também na do replay (a mensagem do piloto fica
+  // só nos botões "Quero o piloto na minha quadra", §10.1 e §10.9).
+  it("abre o WhatsApp com a mensagem geral em toda página, também na do replay", () => {
+    const geral = siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.general);
     mockPathname = "/replay";
     const { container, rerender } = render(<FloatingWhatsApp />);
     const fab = container.querySelector("a.fab-whatsapp")!;
 
-    expect(fab.getAttribute("href")).toBe(siteConfig.whatsapp.linkWithMessage(whatsappMessages.replay));
+    expect(fab.getAttribute("href")).toBe(geral);
 
     mockPathname = "/";
     rerender(<FloatingWhatsApp />);
-    expect(fab.getAttribute("href")).toBe(siteConfig.whatsapp.linkWithMessage(whatsappMessages.general));
+    expect(fab.getAttribute("href")).toBe(geral);
   });
 });

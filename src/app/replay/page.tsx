@@ -68,15 +68,18 @@ export const metadata: Metadata = {
  *
  * As seções seguem a ordem da spec §5, escuras para mostrar e claras para ler
  * (MASTER §2). A barra do topo e o rodapé são os do site; a barra leva de
- * volta à landing (`/#…`), e o WhatsApp dela, como todo WhatsApp da página,
- * leva a mensagem do piloto (Q2).
+ * volta à landing (`/#…`). A mensagem do piloto (`whatsappMessages.replay`)
+ * fica só nos dois botões "Quero o piloto na minha quadra" (topo e chamada
+ * final, §10.1 e §10.9); a barra, o formulário, o rodapé e o botão flutuante
+ * levam a mensagem geral (docs/landing-copy.md, "Mensagens prontas do
+ * WhatsApp").
  */
 export default function ReplayPage() {
   if (!paginaReplayAtiva()) notFound();
 
   return (
     <>
-      <TopBar base="/" linkReplay={REPLAY_PATH} mensagemWhatsApp={landingContent.whatsappMessages.replay} />
+      <TopBar base="/" linkReplay={REPLAY_PATH} />
       <main id="conteudo-principal">
         <Topo />
         <JeitoDeHoje />
