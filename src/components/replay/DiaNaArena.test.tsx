@@ -10,7 +10,8 @@ import type { MotionValue, UseScrollOptions } from "motion/react";
 import { replayContent } from "@/content/replay";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { DiaNaArena } from "./DiaNaArena";
-import { CHAVE_ROLAGEM, CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo } from "./DiaNaArenaPalco";
+import { CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo, proximoPassoAtivo } from "./DiaNaArenaPalco";
+import { CHAVE_ROLAGEM } from "./useModoPresoLiberado";
 
 /*
  * "Um dia na arena" guiado pela rolagem (plano 2026-10-26, Tarefa B7; spec
@@ -77,10 +78,14 @@ function stubMatchMedia({ reduzido = false, lado = false, pilha = false }) {
     [CONSULTA_LADO_A_LADO]: lado,
     [CONSULTA_EM_PILHA]: pilha,
   };
+  stubMatchMediaCom((query) => respostas[query] ?? false);
+}
+
+function stubMatchMediaCom(casa: (query: string) => boolean) {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: respostas[query] ?? false,
+      matches: casa(query),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -139,6 +144,28 @@ describe("passoAtivo", () => {
     [Number.NaN, 0],
   ])("passoAtivo(%s, 6) = %s", (progresso, esperado) => {
     expect(passoAtivo(progresso, 6)).toBe(esperado);
+  });
+});
+
+describe("proximoPassoAtivo", () => {
+  it("sem folga, é o passoAtivo, nos dois sentidos", () => {
+    for (const progresso of [0, 0.2, 0.5, 0.45, 0.4, 1, -0.1]) {
+      expect(proximoPassoAtivo(3, progresso, 6)).toBe(passoAtivo(progresso, 6));
+    }
+  });
+
+  // Com 6 passos, o passo k ocupa o progresso de k/6 a (k + 1)/6.
+  it.each([
+    ["descendo, troca quando o passo seguinte cruza a linha", 2, 3 / 6, 3],
+    ["descendo, ainda no passo", 2, 2.9 / 6, 2],
+    ["subindo, na primeira metade da folga, fica", 3, 2.9 / 6, 3],
+    ["subindo, até o fim da folga, fica", 3, 2.51 / 6, 3],
+    ["subindo, passada a folga de meio passo, troca", 3, 2.49 / 6, 2],
+    ["um salto grande para cima vai direto ao passo", 5, 0.05, 0],
+    ["um salto grande para baixo vai direto ao passo", 0, 0.99, 5],
+    ["acima da seção, o 1º", 4, -0.2, 0],
+  ] as const)("com a folga de meio passo: %s", (_caso, atual, progresso, esperado) => {
+    expect(proximoPassoAtivo(atual, progresso, 6, 0.5)).toBe(esperado);
   });
 });
 
@@ -252,6 +279,60 @@ describe("Um dia na arena", () => {
     const dia = container.querySelector(".replay-dia")!;
     expect(dia.classList.contains("replay-dia--preso")).toBe(true);
     expect(dia.classList.contains("replay-dia--pilha")).toBe(true);
+  });
+
+  // O modo de cada janela pelas consultas de verdade (CONSULTA_*), avaliadas
+  // numa janela de mentira (o jsdom não tem matchMedia). Em pilha, só com
+  // toque: numa janela estreita com mouse e teclado, o Page Down e o Espaço
+  // (~0,875 da janela) pulavam passos, com o texto deles sob o palco
+  // (revisão da B7, medido a 768 × 1024 e a 960 × 1080).
+  describe("o modo de cada janela", () => {
+    interface Janela {
+      largura: number;
+      altura: number;
+      ponteiro: "coarse" | "fine";
+    }
+    const CONSULTAS = [CONSULTA_LADO_A_LADO, CONSULTA_EM_PILHA];
+    /** Uma consulta `(recurso: valor) and ...` na janela; as outras (movimento reduzido) não casam. */
+    const casa = (janela: Janela) => (consulta: string) =>
+      CONSULTAS.includes(consulta) &&
+      consulta.split(" and ").every((parte) => {
+        const [, recurso, valor = ""] = /^\(([\w-]+):\s*([\w.]+)\)$/.exec(parte.trim()) ?? [];
+        switch (recurso) {
+          case "min-width":
+            return janela.largura >= parseFloat(valor);
+          case "max-width":
+            return janela.largura <= parseFloat(valor);
+          case "min-height":
+            return janela.altura >= parseFloat(valor);
+          case "max-height":
+            return janela.altura <= parseFloat(valor);
+          case "pointer":
+            return janela.ponteiro === valor;
+          default:
+            throw new Error(`consulta sem suporte neste teste: ${parte}`);
+        }
+      });
+
+    it.each([
+      ["celular em pé (390 × 844, toque)", "pilha", { largura: 390, altura: 844, ponteiro: "coarse" }],
+      ["celular baixo (360 × 640, toque)", "pilha", { largura: 360, altura: 640, ponteiro: "coarse" }],
+      ["tablet em pé (768 × 1024, toque)", "pilha", { largura: 768, altura: 1024, ponteiro: "coarse" }],
+      ["janela estreita com mouse (768 × 1024)", "parado", { largura: 768, altura: 1024, ponteiro: "fine" }],
+      ["janela na metade da tela (960 × 1080, mouse)", "parado", { largura: 960, altura: 1080, ponteiro: "fine" }],
+      ["1440 × 900 com zoom de 150% (960 × 600, mouse)", "parado", { largura: 960, altura: 600, ponteiro: "fine" }],
+      ["celular deitado (844 × 390, toque)", "parado", { largura: 844, altura: 390, ponteiro: "coarse" }],
+      ["computador (1440 × 900, mouse)", "lado", { largura: 1440, altura: 900, ponteiro: "fine" }],
+      ["tablet deitado (1024 × 768, toque)", "lado", { largura: 1024, altura: 768, ponteiro: "coarse" }],
+    ] as const)("%s: %s", (_janela, modo, janela) => {
+      stubMatchMediaCom(casa(janela));
+      const { container } = render(<DiaNaArena />);
+
+      const dia = container.querySelector(".replay-dia")!;
+      expect(dia.classList.contains("replay-dia--preso")).toBe(modo !== "parado");
+      expect(dia.classList.contains("replay-dia--pilha")).toBe(modo === "pilha");
+      expect(dia.classList.contains("replay-dia--lado")).toBe(modo === "lado");
+    });
   });
 
   describe("a troca de modo não desloca quem já está na seção ou abaixo dela", () => {
@@ -421,6 +502,34 @@ describe("Um dia na arena", () => {
         expect(scrollTo).not.toHaveBeenCalled();
       });
 
+      it("ao ir para o bfcache (pagehide com persisted), não guarda a rolagem: voltar por ele e montar de novo por um link do Next não repõe um y velho", () => {
+        stubMatchMedia({ lado: true });
+        const { container, unmount } = render(<DiaNaArena />);
+        carregar();
+        expect(preso(container)).toBe(true);
+
+        // A pessoa sai por uma navegação completa, e a página vai para o bfcache.
+        vi.spyOn(window, "scrollY", "get").mockReturnValue(7136);
+        act(() => {
+          window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+        });
+        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
+
+        // Volta pelo bfcache (a página como estava, sem montar de novo); depois
+        // vai à home e volta por links do Next: o componente monta de novo, num
+        // documento que ainda é de "recarregar esta página".
+        act(() => {
+          window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        });
+        unmount();
+        Object.defineProperty(document, "readyState", { value: "complete", configurable: true });
+        posicao.topo = 300;
+        const { container: deNovo } = render(<DiaNaArena />);
+
+        expect(preso(deNovo)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+      });
+
       it("o documento recarregado foi outra página (daqui por um link do Next, sem carregar de novo): não repõe o y guardado", () => {
         navegacao("reload", new URL("/outra", window.location.href).href);
         stubMatchMedia({ lado: true });
@@ -440,7 +549,7 @@ describe("Um dia na arena", () => {
       vi.spyOn(window, "scrollY", "get").mockReturnValue(4321);
 
       act(() => {
-        window.dispatchEvent(new Event("pagehide"));
+        window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
       });
       try {
         expect(JSON.parse(window.sessionStorage.getItem(CHAVE_ROLAGEM) ?? "null")).toEqual({
@@ -541,6 +650,26 @@ describe("Um dia na arena", () => {
     expect(estados()).toEqual(["antes", "antes", "antes", "antes", "antes", "ativo"]);
   });
 
+  it("em pilha, quem sobe só volta ao passo anterior com ele na faixa de leitura (meio passo de folga); descendo, troca na linha", () => {
+    stubMatchMedia({ pilha: true });
+    const { container } = render(<DiaNaArena />);
+    const ativo = () => telas(container).findIndex((tela) => tela.getAttribute("data-estado") === "ativo");
+
+    rolarPara(3.2 / 6);
+    expect(ativo()).toBe(3);
+    // Subindo: o topo do passo 4 desceu da linha, mas o passo 3 ainda não
+    // enche a faixa embaixo do palco.
+    rolarPara(2.6 / 6);
+    expect(ativo()).toBe(3);
+    rolarPara(2.4 / 6);
+    expect(ativo()).toBe(2);
+    // Descendo de novo, a troca é na linha, sem folga.
+    rolarPara(2.9 / 6);
+    expect(ativo()).toBe(2);
+    rolarPara(3.05 / 6);
+    expect(ativo()).toBe(3);
+  });
+
   it("o indicador dos 6 passos é decorativo (fora da árvore de acessibilidade), com um número por passo", () => {
     stubMatchMedia({ lado: true });
     const { container } = render(<DiaNaArena />);
@@ -583,11 +712,14 @@ describe("Um dia na arena", () => {
     const outro = document.createElement("video");
     Object.defineProperty(outro, "paused", { value: false });
     document.body.append(outro);
-    render(<DiaNaArena />);
 
-    rolarPara(0.55);
-    expect(play).not.toHaveBeenCalled();
-    outro.remove();
+    try {
+      render(<DiaNaArena />);
+      rolarPara(0.55);
+      expect(play).not.toHaveBeenCalled();
+    } finally {
+      outro.remove();
+    }
   });
 
   it("hidrata o HTML do servidor sem divergência e só então liga o modo preso", async () => {
@@ -627,7 +759,7 @@ describe("Um dia na arena", () => {
 // recorte mostrar o que o texto do passo diz (revisão da B7: a 390 × 664, o
 // `arena` cortado embaixo mostrava só o endereço e o lugar vazio da foto, sem
 // os horários). O jsdom não tem layout: o CSS é conferido no arquivo.
-describe("globals.css: o recorte do print de celular no palco em pilha", () => {
+describe("globals.css: o palco em pilha", () => {
   const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8").replace(/\r\n/g, "\n");
   const inicio = css.indexOf("/* ---------- Um dia na arena ---------- */");
   const secao = css.slice(inicio, css.indexOf("/* ---------- O que muda para você ---------- */"));
@@ -654,5 +786,20 @@ describe("globals.css: o recorte do print de celular no palco em pilha", () => {
     for (const nome of prontos) {
       expect(corpo(`.tela-print[data-tela="${nome}"]`), `o foco de ${nome}`).toMatch(/--tela-foco: \d+%;/);
     }
+  });
+
+  // No fim da sequência, o texto do passo 6 passava por baixo do palco, e o
+  // palco ficava preso sobre uma faixa vazia (~200 px a 390 × 844, revisão
+  // da B7). O bloco que segura o palco termina no topo do último passo (a
+  // margem negativa da lista, da altura de um passo): o palco solta no meio
+  // da vez do passo 6, com o texto dele embaixo. O lugar do último passo no
+  // fluxo volta como margem do bloco, menos a faixa do WhatsApp (embaixo do
+  // último passo, só respiro). A conta do passo ativo mede a própria <ol>.
+  it("o palco solta no meio da vez do último passo, e o lugar dele no fluxo fica", () => {
+    expect(corpo(".replay-dia--pilha .replay-dia__passo")).toContain("padding-bottom: var(--dia-faixa-whatsapp);");
+    expect(corpo(".replay-dia--pilha .replay-dia__passos")).toContain("margin-bottom: calc(-1 * var(--dia-passo-h));");
+    expect(corpo(".replay-dia--pilha")).toContain(
+      "margin-bottom: calc(var(--dia-passo-h) - var(--dia-faixa-whatsapp));",
+    );
   });
 });
