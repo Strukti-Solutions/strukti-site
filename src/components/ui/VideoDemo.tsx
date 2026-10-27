@@ -17,7 +17,8 @@ interface VideoDemoProps {
  * Vídeo de demonstração que só toca no clique (MASTER §8.8; catálogo §3.2 e
  * §9): até lá, o pôster com o botão "Assistir", e nada do vídeo carrega. No
  * clique, o pôster dá lugar ao player tocando, com o foco nele. A regra de
- * um vídeo por vez fica com quem ouve o `play` na página (o catálogo).
+ * um vídeo por vez fica com quem ouve o `play` na página (`umVideoPorVez`:
+ * o catálogo na home, `UmVideoPorVez` na página do replay).
  */
 export function VideoDemo({ video, playLabel, sizes, className }: VideoDemoProps) {
   const [tocando, setTocando] = useState(false);

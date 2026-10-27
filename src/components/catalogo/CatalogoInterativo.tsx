@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ItemCatalogo } from "@/content/catalogo";
 import { useCanAnimate } from "@/lib/motion";
-import { pauseOtherVideos } from "@/lib/videoCoordination";
+import { umVideoPorVez } from "@/lib/videoCoordination";
 import { Coverflow, textoPosicao } from "./Coverflow";
 import type { EventoCatalogo } from "./estado";
 import { FiltroTipo } from "./FiltroTipo";
@@ -101,14 +101,8 @@ export function CatalogoInterativo({ itens }: { itens: readonly ItemCatalogo[] }
   }, [animar]);
 
   // Só um vídeo toca por vez na página (MASTER §8.8): o do painel, o do hero
-  // e os loops dos cartões. "play" não borbulha: ouvir na captura.
-  useEffect(() => {
-    const onPlay = (event: Event) => {
-      if (event.target instanceof HTMLVideoElement) pauseOtherVideos(event.target);
-    };
-    document.addEventListener("play", onPlay, true);
-    return () => document.removeEventListener("play", onPlay, true);
-  }, []);
+  // e os loops dos cartões.
+  useEffect(() => umVideoPorVez(), []);
 
   const navegar = useCallback(
     (evento: EventoCatalogo, focoSegue = false) => {

@@ -14,6 +14,20 @@ export function pauseOtherVideos(playing: HTMLVideoElement) {
   });
 }
 
+/**
+ * Liga a regra na página: quando um `<video>` começa a tocar, os outros
+ * pausam. "play" não borbulha: o ouvinte fica na captura do documento. Quem
+ * liga é a raiz da página que tem vídeo com `controls` (o catálogo na home, a
+ * página do replay); devolve a função que desliga (para o `useEffect`).
+ */
+export function umVideoPorVez() {
+  const onPlay = (event: Event) => {
+    if (event.target instanceof HTMLVideoElement) pauseOtherVideos(event.target);
+  };
+  document.addEventListener("play", onPlay, true);
+  return () => document.removeEventListener("play", onPlay, true);
+}
+
 /** Há algum vídeo com `controls` (iniciado pela pessoa) tocando agora? */
 export function isUserVideoPlaying() {
   return Array.from(document.querySelectorAll<HTMLVideoElement>("video[controls]")).some(
