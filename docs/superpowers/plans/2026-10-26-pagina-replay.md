@@ -29,7 +29,7 @@
 2. **Movimento reduzido:** a sequência "Um dia na arena" mostra os 6 passos de uma vez, sem trecho preso nem altura extra → teste na Tarefa B7 e passo no `check:browser` (B8).
 3. **Sem JavaScript:** todo o texto da página (incluindo os 6 passos) está no HTML do servidor → teste `renderToString` na Tarefa B6/B7.
 4. **Celular estreito (360 px) e 400% de zoom:** sem rolagem horizontal, nenhum controle sob a barra fixa → `check:browser` na Tarefa B8.
-5. **Afirmações proibidas no texto:** o conteúdo da página nunca contém `R$`, `%`, `4G`, `sem internet` nem `Compartilhar` antes de a Parte A estar no ar → teste de guarda na Tarefa B4.
+5. **Afirmações proibidas no texto:** o conteúdo da página nunca contém `R$`, `%`, `4G` nem `sem internet` → teste de guarda na Tarefa B4. "Compartilhar" pode estar no conteúdo (Q23; spec §5.4, passo 5), mas a página só vai ao ar (chave `paginaReplay` ligada) com a Parte A no ar, que é o portão 3 da spec §8; a guarda da B4 não inclui "Compartilhar". *(Decisão de 27/10/2026, na revisão da B1: antes, este item proibia "Compartilhar" no conteúdo até a Parte A estar no ar, o que contrariava a spec §5.4 e a guarda listada na B4. Segue a spec §8, em que a chave é o "ir ao ar".)*
 
 ---
 
