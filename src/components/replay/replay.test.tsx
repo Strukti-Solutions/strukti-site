@@ -1,5 +1,6 @@
 import { act } from "react";
 import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
@@ -179,6 +180,32 @@ describe("seções da página do replay", () => {
     expect(player?.querySelector("source")?.getAttribute("src")).toBe(video.src);
   });
 
+  it("Topo: o link do pôster (HTML do servidor) vira o botão ao hidratar, sem divergência", async () => {
+    const raiz = document.createElement("div");
+    raiz.innerHTML = renderToString(<Topo />);
+    document.body.append(raiz);
+    expect(raiz.querySelector(`a.video-demo__play[href="${video.src}"]`)).not.toBeNull();
+    const erros: unknown[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => erros.push(args));
+
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => {
+      root = hydrateRoot(raiz, <Topo />, { onRecoverableError: (erro) => erros.push(erro) });
+    });
+
+    expect(erros).toEqual([]);
+    expect(raiz.querySelector("a.video-demo__play")).toBeNull();
+    const botao = within(raiz).getByRole("button", { name: ROTULO_ASSISTIR });
+    act(() => {
+      fireEvent.click(botao);
+    });
+    expect(raiz.querySelector("video source")?.getAttribute("src")).toBe(video.src);
+
+    act(() => root?.unmount());
+    raiz.remove();
+    vi.mocked(console.error).mockRestore();
+  });
+
   it("O jeito de hoje: as 5 dores, na ordem", () => {
     render(<JeitoDeHoje />);
 
@@ -336,6 +363,18 @@ describe("página /replay", () => {
     const faltando = textosDasSecoes().filter((trecho) => !texto.includes(trecho));
     expect(faltando).toEqual([]);
     expect(html).not.toContain("<video");
+  });
+
+  // MASTER §8.8: sem JS, um link comum para o arquivo do vídeo (como a ficha
+  // do catálogo), nunca um botão que não faz nada.
+  it("sem JavaScript, o pôster do topo é um link para o arquivo do vídeo, com o nome do 'Assistir'", () => {
+    const { html, raiz } = htmlDoServidor(<ReplayPage />);
+
+    expect(html).toContain(`href="${video.src}"`);
+    expect(html).not.toContain("<video");
+    const link = raiz.querySelector<HTMLAnchorElement>(`.replay-topo a[href="${video.src}"]`);
+    expect(link?.getAttribute("aria-label")).toBe(ROTULO_ASSISTIR);
+    expect(raiz.querySelector(".replay-topo button.video-demo__play")).toBeNull();
   });
 
   it("no HTML do servidor, o formulário já vem com o assunto replay", () => {

@@ -5206,6 +5206,14 @@ textarea.field__input {
   box-shadow: var(--shadow-screen);
 }
 
+/* O "Ler a descrição do vídeo" (o TextoDoVideo do catálogo) com o alvo de
+   toque de 44 px (MASTER, checklist), só aqui: a página é feita para o
+   celular. O respiro vem do próprio alvo, não da margem. */
+.replay-topo .catalogo__video-texto summary {
+  margin-top: 0;
+  padding-block: calc((44px - 1.5em) / 2);
+}
+
 /* A luz de estúdio acende quando a página abre: o único movimento que
    acontece sozinho (o do topo, MASTER §6), decorativo, sem mexer no texto. */
 @media (prefers-reduced-motion: no-preference) {
@@ -5517,6 +5525,14 @@ textarea.field__input {
   grid-area: app;
   margin: 0;
   font-size: 1rem;
+}
+
+/* O link do app fica sozinho na linha, fora de uma frase: alvo de toque de
+   44 px (MASTER, checklist), como .catalogo__painel-site. */
+.replay-chamada__app a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .replay-chamada__texto .lead {
