@@ -151,7 +151,7 @@ export const CATALOGO: readonly ItemCatalogo[] = [
       ]),
     },
     siteUrl: REPLAY.siteUrl,
-    // PROPOSTA (docs/landing-copy.md §10.12), sujeita à aprovação do Thiago.
+    // docs/landing-copy.md §10.12, aprovado em 27/10/2026.
     siteLinkLabel: REPLAY.siteLinkLabel,
     interesse: "replay",
   },

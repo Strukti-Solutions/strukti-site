@@ -10,7 +10,7 @@ Status: **aprovada pelo Thiago em 13/10/2026 para homologação** · Versão 2.2
 
 | Versão | Data | Status | O que fez |
 |---|---|---|---|
-| 2.3 | 27/10/2026 | Proposta, **aguardando aprovação do Thiago só na seção 10**; o resto do documento não muda nesta versão | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
+| 2.3 | 27/10/2026 | **Seção 10 aprovada pelo Thiago** (27/10/2026); o resto do documento não muda nesta versão, fora o rótulo `produtos.replay.siteLinkLabel` de §3 (10.12) | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
 | **2.2** | 13/10/2026 | **Aprovada pelo Thiago para homologação** (13/10/2026) | Revisão depois da prévia: o replay vira um produto como os outros, com 3 cartões no mesmo formato numa seção só; um link por produto na barra do topo; hero de marca em 3 opções; saem o bloco do piloto, os 3 passos, o plano mensal e as dúvidas do piloto |
 | 2.1 | 13/10/2026 | Proposta, **substituída pela 2.2** sem ter sido aprovada | Hero com a cena do replay, chamada única por público, "Como funciona" de volta, bloco "Piloto gratuito", dúvidas do dono de quadra, Dúvidas antes do Contato, sem o estacionamento |
 | 2.0 | 03/10/2026 | Aprovada pelo Thiago; **substituída pela 2.2** | Home nova da marca-mãe (hardware + IA), ADR-009 |
@@ -310,9 +310,9 @@ Selo: **Piloto gratuito** (`piloto`).
 
 *Nota (v2.2): antes (v2.0), "Agendar demonstração". É o botão do piloto que saiu do hero, com a mensagem de "Cidade:" e "Quantas quadras:". [decidido 13/10, itens 3 e 11]*
 
-**`produtos.replay.siteLinkLabel` (link para a página própria do replay):** Ver o site do replay
+**`produtos.replay.siteLinkLabel` (link para a página própria do replay):** Ver a página do replay
 
-*Nota: o link fica escondido enquanto o endereço não existir (`produtos.replay.siteUrl: null`). Quando a página própria do replay existir (item 8), este link e o "Replay" da barra do topo passam a abri-la; o rótulo será revisto junto, porque pode ser uma página deste site, e não outro site. Endereço: [A PREENCHER: endereço da página do replay].*
+*Nota: o link fica escondido enquanto o endereço não existir (`produtos.replay.siteUrl: null`). Quando a página própria do replay existir (item 8), este link e o "Replay" da barra do topo passam a abri-la; o rótulo será revisto junto, porque pode ser uma página deste site, e não outro site. Endereço: `/replay`, nesta mesma página web, atrás da chave `paginaReplay` (rótulo e endereço aprovados em 27/10/2026, §10.12).*
 
 *Nota (27/10/2026; substitui a nota de 26/10 do PR #15, que levava este link e o "Quero saber mais" do replay ao app do replay): a página própria do replay é a `/replay` deste site (spec `docs/superpowers/specs/2026-10-26-pagina-replay-design.md`, Q19), atrás da chave `paginaReplay`, desligada até os portões da spec (§8). `produtos.replay.siteUrl` continua `null`. Com a chave desligada, nada muda na landing: este link fica escondido e o "Quero saber mais" do replay leva ao formulário. Com ela ligada, este link, o "Quero saber mais" do replay no catálogo e o "Replay para quadras" do menu Produtos levam a `/replay`, juntos. O link para o app do replay sai da landing e fica só na página do replay (10.9). O código já usa o rótulo proposto em 10.12, sujeito à aprovação do Thiago; até ela, a linha acima continua como aprovada na 2.2.*
 
@@ -876,7 +876,7 @@ Oi! Somos a Strukti Soluções, quatro estudantes de engenharia da computação.
 
 ## 10. Página do replay (`/replay`)
 
-Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o texto da página de vendas do replay para o dono de quadra (spec `docs/superpowers/specs/2026-10-26-pagina-replay-design.md`; decisão Q15: o texto é aprovado antes de a página ser programada). **Tudo nesta seção é [proposta].** Nada daqui vai para o site antes do ok do Thiago, e a página só vai ao ar com a chave `paginaReplay` ligada, depois dos portões da spec §8 (ver 10.13).
+Status: **aprovada pelo Thiago em 27/10/2026**, com as recomendações da revisão: a frase das tarifas fica, "divisão automática" só aparece no bloco técnico, entra a dúvida "Já uso um app de reservas. O que muda?" e o "pelo WhatsApp" do piloto fica. É o texto da página de vendas do replay para o dono de quadra (spec `docs/superpowers/specs/2026-10-26-pagina-replay-design.md`; decisão Q15: o texto é aprovado antes de a página ser programada). As marcas "[proposta]" nas notas registram de onde veio cada texto; com esta aprovação, valem como aprovadas. A página só vai ao ar com a chave `paginaReplay` ligada, depois dos portões da spec §8 (ver 10.13).
 
 *Nota: nas notas desta seção, "§6.1" é a lista do que a página pode afirmar (spec da página), com a linha entre parênteses (Dono, Jogador, Pagamento, Replay, A Strukti). "App" é o código do app do replay (`C:/Dev/Camera_Replay`, branch `feat/lance-7-dias-compartilhar`, conferido em 27/10/2026), citado quando ele detalha ou corrige a spec. Cada frase foi conferida contra a lista do que não pode (spec §6.2): sem preço, taxa ou mensalidade; sem concorrente pelo nome; sem cliente, quadra instalada, depoimento ou número de uso; sem IA; sem "funciona sem internet" nem 4G; sem lance para quem não reservou; sem região, prazo ou equipamento do piloto; sem o botão como produto pronto para venda; sem relatório financeiro no painel.*
 
@@ -975,7 +975,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`itens[0].titulo`:** O horário livre fica à vista
   - **`itens[0].texto`:** O jogador vê os horários livres de cada quadra com o preço, até 30 dias à frente, e reserva sozinho, sem esperar resposta no WhatsApp.
   - **`itens[1].titulo`:** O dinheiro entra na reserva
-  - **`itens[1].texto`:** Em vez de você cobrar um por um, o jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto na conta de pagamento da arena, numa divisão automática. Se ele não pagar em 10 minutos, o horário volta a ficar livre.
+  - **`itens[1].texto`:** Em vez de você cobrar um por um, o jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto na conta de pagamento da arena. Se ele não pagar em 10 minutos, o horário volta a ficar livre.
   - **`itens[2].titulo`:** Cancelamento com prazo
   - **`itens[2].texto`:** Pelo site, o jogador só cancela até 24 horas antes do jogo, e na véspera ele recebe um lembrete por e-mail. Se ele cancelar, o horário volta a ficar livre na hora, e você recebe o aviso.
   - **`itens[3].titulo`:** A agenda sai do caderno
@@ -999,7 +999,7 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`itens[3].titulo`:** A nuvem
   - **`itens[3].texto`:** O lance fica guardado na nuvem por 7 dias, para o jogador assistir e baixar. Depois, é apagado sozinho.
   - **`itens[4].titulo`:** O pagamento
-  - **`itens[4].texto`:** Pix ou cartão, na hora da reserva. O dinheiro cai na conta de pagamento da arena, numa divisão automática.
+  - **`itens[4].texto`:** Pix ou cartão, na hora da reserva. O dinheiro cai na conta de pagamento da arena.
 - **`replay.tecnologia.detalhesRotulo` (o que abre o bloco recolhido):** Ver os detalhes técnicos
 - **`replay.tecnologia.detalhes` (dentro do bloco recolhido, nesta ordem):**
   - **`detalhes[0]`:** O site de reservas e o painel são um app web feito com Next.js, React e TypeScript: abrem no navegador do celular ou do computador, sem instalar nada.
@@ -1043,18 +1043,20 @@ Status: **proposta — aguardando aprovação do Thiago** (27/10/2026). É o tex
   - **`itens[1].resposta`:** Não. Ele precisa de um celular com internet e de criar uma conta com nome, e-mail e senha. A reserva, o pagamento e o lance abrem no navegador. Para pagar online, ele informa o CPF na página de pagamento.
   - **`itens[2].pergunta`:** Quem recebe o lance?
   - **`itens[2].resposta`:** Quem fez a reserva pelo site, em "Minhas reservas", com os lances daquela reserva. Os amigos do time recebem quando ele compartilha. Por isso, o replay também é um motivo para o jogador reservar pelo sistema da arena.
-  - **`itens[3].pergunta`:** Onde fica o dinheiro das reservas?
-  - **`itens[3].resposta`:** Na conta de pagamento da arena, no Asaas. O jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto nessa conta, numa divisão automática. O extrato fica lá mesmo. As tarifas do pagamento online a gente explica na conversa.
-  - **`itens[4].pergunta`:** E se eu não quiser o pagamento online?
-  - **`itens[4].resposta`:** Dá para usar sem ele. Sem conta de pagamento ligada, a reserva fica como "pagar na arena": o jogador reserva pelo site e paga na arena, como hoje. A agenda, o lembrete da véspera e o replay funcionam do mesmo jeito.
-  - **`itens[5].pergunta`:** Quanto tempo o lance fica guardado?
-  - **`itens[5].resposta`:** 7 dias. Depois, ele é apagado sozinho. Enquanto isso, o lance aparece só para quem fez a reserva e no painel da arena.
-  - **`itens[6].pergunta`:** Quanto custa?
-  - **`itens[6].resposta`:** Nas primeiras quadras, o piloto é gratuito. As condições, e o que vem depois do piloto, a gente combina na conversa.
+  - **`itens[3].pergunta`:** Já uso um app de reservas. O que muda?
+  - **`itens[3].resposta`:** O replay: o lance do jogo vai para quem reservou pelo sistema da arena, e isso dá ao jogador mais um motivo para reservar com você.
+  - **`itens[4].pergunta`:** Onde fica o dinheiro das reservas?
+  - **`itens[4].resposta`:** Na conta de pagamento da arena, no Asaas. O jogador paga por Pix ou cartão ao reservar, e o dinheiro cai direto nessa conta. O extrato fica lá mesmo. As tarifas do pagamento online a gente explica na conversa.
+  - **`itens[5].pergunta`:** E se eu não quiser o pagamento online?
+  - **`itens[5].resposta`:** Dá para usar sem ele. Sem conta de pagamento ligada, a reserva fica como "pagar na arena": o jogador reserva pelo site e paga na arena, como hoje. A agenda, o lembrete da véspera e o replay funcionam do mesmo jeito.
+  - **`itens[6].pergunta`:** Quanto tempo o lance fica guardado?
+  - **`itens[6].resposta`:** 7 dias. Depois, ele é apagado sozinho. Enquanto isso, o lance aparece só para quem fez a reserva e no painel da arena.
+  - **`itens[7].pergunta`:** Quanto custa?
+  - **`itens[7].resposta`:** Nas primeiras quadras, o piloto é gratuito. As condições, e o que vem depois do piloto, a gente combina na conversa.
 
-*Nota: as perguntas da spec §5.8, mais "Quem recebe o lance?" (Q11, para não ficar dúvida de que o lance é da reserva) e "Quanto custa?" (a primeira objeção do dono; a resposta não tem preço, Q3). Fontes: `[0]`, a dúvida aprovada da landing (§7, `faq.items[4]`), com a primeira frase mais precisa (a câmera manda o vídeo, não só o lance; ver a nota de 10.6); `[1]`, spec §6.3 (app web) e, no app, a conta do jogador (nome, e-mail e senha) e a página do Asaas, que pede nome e CPF a quem paga online; `[2]`, Jogador ("em 'Minhas reservas' [...] os lances da reserva") e Q11; `[3]`, Pagamento ("o valor cai direto na conta do dono (divisão automática)") e §6.2 (o extrato fica na conta de pagamento, não no painel); `[4]`, Pagamento ("arena sem conta de pagamento vinculada funciona com 'pagar na arena'"; no app, o lembrete da véspera vale para toda reserva confirmada); `[5]`, Replay (7 dias) e Dono ("vê [...] os lances da quadra"); `[6]`, Q3 e Q18. [proposta]*
+*Nota: as perguntas da spec §5.8, mais "Quem recebe o lance?" (Q11, para não ficar dúvida de que o lance é da reserva), "Já uso um app de reservas. O que muda?" (Q4: o dono que já usa um app de reservas, sem nome de concorrente; aprovada em 27/10/2026) e "Quanto custa?" (a primeira objeção do dono; a resposta não tem preço, Q3). Fontes: `[0]`, a dúvida aprovada da landing (§7, `faq.items[4]`), com a primeira frase mais precisa (a câmera manda o vídeo, não só o lance; ver a nota de 10.6); `[1]`, spec §6.3 (app web) e, no app, a conta do jogador (nome, e-mail e senha) e a página do Asaas, que pede nome e CPF a quem paga online; `[2]`, Jogador ("em 'Minhas reservas' [...] os lances da reserva") e Q11; `[3]`, Q4 e Q11 (o lance vai para quem reservou pelo sistema); `[4]`, Pagamento ("o valor cai direto na conta do dono (divisão automática)") e §6.2 (o extrato fica na conta de pagamento, não no painel); `[5]`, Pagamento ("arena sem conta de pagamento vinculada funciona com 'pagar na arena'"; no app, o lembrete da véspera vale para toda reserva confirmada); `[6]`, Replay (7 dias) e Dono ("vê [...] os lances da quadra"); `[7]`, Q3 e Q18. [proposta]*
 
-*Nota: "As tarifas do pagamento online a gente explica na conversa" está aí porque o valor não cai inteiro: no app, saem a tarifa do Asaas e a taxa da Strukti (é o que diz o e-mail "Nova reserva paga"). A página não diz quanto (Q3, Q21), mas também não pode dar a entender que cai o valor inteiro. Se o Thiago preferir, a frase sai e fica só "numa divisão automática" (pendência 5 de 10.13). [proposta]*
+*Nota: "As tarifas do pagamento online a gente explica na conversa" está aí porque o valor não cai inteiro: no app, saem a tarifa do Asaas e a taxa da Strukti (é o que diz o e-mail "Nova reserva paga"). A página não diz quanto (Q3, Q21), mas também não pode dar a entender que cai o valor inteiro. Aprovado em 27/10/2026: a frase fica, e "divisão automática" sai do texto visível (fica só no bloco técnico, `tecnologia.detalhes[3]`).*
 
 *Nota para o Dev: o plano previa as dúvidas em `replay.duvidas[]`; como a seção precisa do próprio H2, elas ficam em `replay.duvidas.itens[]`, com o título em `replay.duvidas.titulo`, no mesmo formato das outras seções.*
 
@@ -1107,28 +1109,32 @@ Com a chave ligada, três links da landing levam a `/replay`; com ela desligada,
 - **"Replay para quadras" no menu Produtos da barra do topo (o nome do produto no catálogo):** não muda.
 - **`produtos.replay.siteLinkLabel` (link do site no painel do replay; hoje é `catalogoUi.siteLink`, "Ver o site"):** Ver a página do replay
 
-*Nota: "Ver o site" dava a entender outro site, e a nota de §3 já previa rever o rótulo "porque pode ser uma página deste site". O rótulo novo vale só para o replay e **substitui** o "Ver o site do replay" que §3 ainda registra em `produtos.replay.siteLinkLabel`: a chave é a mesma, e ela terá um valor só. Quando o Thiago aprovar, a linha de `produtos.replay.siteLinkLabel` em §3 passa a dizer "Ver a página do replay", e a nota dela troca o "[A PREENCHER: endereço da página do replay]" pelo endereço `/replay` (sem isso, §3 continua como aprovada na 2.2). A chave precisa ser recriada no código na Tarefa B3 (ver a nota para o Dev no começo desta seção). [proposta]*
+*Nota: "Ver o site" dava a entender outro site, e a nota de §3 já previa rever o rótulo "porque pode ser uma página deste site". O rótulo novo vale só para o replay e **substitui** o "Ver o site do replay" que §3 ainda registra em `produtos.replay.siteLinkLabel`: a chave é a mesma, e ela terá um valor só. Quando o Thiago aprovar, a linha de `produtos.replay.siteLinkLabel` em §3 passa a dizer "Ver a página do replay", e a nota dela troca o "[A PREENCHER: endereço da página do replay]" pelo endereço `/replay` (sem isso, §3 continua como aprovada na 2.2). A chave precisa ser recriada no código na Tarefa B3 (ver a nota para o Dev no começo desta seção). Aprovado em 27/10/2026, e §3 já diz "Ver a página do replay".*
 
 ### 10.13 Pendências da página do replay
 
 Bloqueiam a publicação da página (portões da spec §8; até lá, a página fica atrás da chave `paginaReplay`, desligada):
 
-1. Aprovação deste texto pelo Thiago (Q15).
+1. ~~Aprovação deste texto pelo Thiago (Q15).~~ Feito em 27/10/2026.
 2. Pagamento online ligado em produção (Q21).
 3. O app com o lance de 7 dias e o "Compartilhar" no ar (entrega 4, Q22 e Q23). Até lá, o app ainda diz "até 3 dias".
 4. A arena "Teste" da produção suspensa (Q17).
+5. Os prints reais da Arena Exemplo no lugar dos quadros de "print pendente" (Tarefa B5; decisão de 27/10/2026: a página é construída antes dos prints).
 
-O Thiago confirma (sem o ok, fica o texto acima, menos o trecho do item):
+Confirmado pelo Thiago em 27/10/2026:
 
-5. "As tarifas do pagamento online a gente explica na conversa" (dúvida "Onde fica o dinheiro das reservas?"): fica ou sai?
-6. "Acompanha o piloto com você, pelo WhatsApp": é assim que o grupo vai acompanhar? Sem o ok, sai o ", pelo WhatsApp".
-7. O link "Ver o site de reservas, como o jogador vê": com a arena "Teste" suspensa, a busca do app pode não mostrar nenhuma arena. Se for assim quando a página for ao ar, o link sai até haver uma arena ativa.
+6. "As tarifas do pagamento online a gente explica na conversa" (dúvida "Onde fica o dinheiro das reservas?"): fica.
+7. "Acompanha o piloto com você, pelo WhatsApp": fica.
 
-Diferenças entre a spec (§6.1) e o app, já resolvidas no texto (para o Thiago conferir):
+A conferir quando a página for ao ar:
 
-8. A spec diz "cancela grátis até 24 h antes". No app, quem pagou online e cancela recebe o valor menos a tarifa do Asaas; só no "pagar na arena" o cancelamento é grátis. O texto diz "só cancela até 24 horas antes", sem o "grátis".
-9. A spec diz "reserva de 1 a 4 horas". No app, são até 4 horários seguidos (até 12 h no total), e a duração de cada horário é a que o dono monta. O texto não fala da duração da reserva.
-10. A spec diz "o valor cai direto na conta do dono". No app, cai na conta do dono no Asaas, menos a tarifa do Asaas e a taxa da Strukti. O texto diz que o dinheiro cai direto na conta de pagamento da arena, "numa divisão automática", e deixa as tarifas para a conversa (item 5).
+8. O link "Ver o site de reservas, como o jogador vê": com a arena "Teste" suspensa, a busca do app pode não mostrar nenhuma arena. Se for assim quando a página for ao ar, o link sai até haver uma arena ativa.
+
+Diferenças entre a spec (§6.1) e o app, já resolvidas no texto:
+
+9. A spec diz "cancela grátis até 24 h antes". No app, quem pagou online e cancela recebe o valor menos a tarifa do Asaas; só no "pagar na arena" o cancelamento é grátis. O texto diz "só cancela até 24 horas antes", sem o "grátis".
+10. A spec diz "reserva de 1 a 4 horas". No app, são até 4 horários seguidos (até 12 h no total), e a duração de cada horário é a que o dono monta. O texto não fala da duração da reserva.
+11. A spec diz "o valor cai direto na conta do dono". No app, cai na conta do dono no Asaas, menos a tarifa do Asaas e a taxa da Strukti. O texto diz que o dinheiro cai direto na conta de pagamento da arena e deixa as tarifas para a conversa (item 6); "divisão automática" fica só no bloco técnico.
 
 *Nota para o Dev (Tarefa B4): o texto usa "compartilha" e o alternativo do print cita o botão "Compartilhar". A spec permite (Q23 e §5.4, passo 5), porque a página só vai ao ar, com a chave `paginaReplay` ligada, depois da entrega 4 (item 3). Por isso o Review Focus 5 do plano vale para a publicação: a guarda do conteúdo da Tarefa B4 (`R$`, `%`, `4G`, `sem internet`) não inclui "Compartilhar", e este texto passa nela (decisão registrada no plano em 27/10/2026).*
 

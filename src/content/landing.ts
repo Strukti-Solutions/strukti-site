@@ -219,9 +219,9 @@ export const landingContent = {
       // (camera-replay.vercel.app) não fica na landing, só na página do
       // replay. null: o link some e o "Quero saber mais" vai ao formulário.
       siteUrl: null as string | null,
-      // PROPOSTA, sujeita à aprovação do Thiago (docs/landing-copy.md §10.12,
-      // ainda [proposta]): o rótulo do link para a página do replay, no
-      // lugar do genérico catalogoUi.siteLink ("Ver o site").
+      // Rótulo do link para a página do replay, no lugar do genérico
+      // catalogoUi.siteLink ("Ver o site"); docs/landing-copy.md §10.12,
+      // aprovado pelo Thiago em 27/10/2026.
       siteLinkLabel: "Ver a página do replay",
     },
   },
