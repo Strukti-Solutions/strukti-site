@@ -2410,6 +2410,9 @@ video:focus-visible {
 .catalogo__painel-seta,
 .catalogo__fechar {
   display: grid;
+  /* Não encolhem: num celular estreito, quem cede é o link da página do
+     produto ("Ver a página do replay"), que quebra a linha. */
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;

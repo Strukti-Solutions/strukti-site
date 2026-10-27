@@ -231,7 +231,7 @@ export function CartaoProduto({
           <VisaoGeralTexto item={item} />
           {item.siteUrl && (
             <p className="catalogo__site">
-              <a href={item.siteUrl}>{catalogoUi.siteLink}</a>
+              <a href={item.siteUrl}>{item.siteLinkLabel ?? catalogoUi.siteLink}</a>
             </p>
           )}
           <h4 className="catalogo__subtitulo">{catalogoUi.abas.comoFunciona}</h4>

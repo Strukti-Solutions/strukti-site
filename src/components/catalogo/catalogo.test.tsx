@@ -12,8 +12,11 @@ import { Catalogo } from "@/components/sections/Catalogo";
 import { TopBar } from "@/components/TopBar";
 import { CatalogoInterativo } from "./CatalogoInterativo";
 
-/** Página do replay (repo Camera_Replay), escrita à mão para o teste pegar uma troca. */
-const REPLAY_SITE_URL = "https://camera-replay.vercel.app";
+/**
+ * Página do replay neste site (spec 2026-10-26-pagina-replay, Q19), escrita
+ * à mão para o teste pegar uma troca. Só com a chave ligada (PAGINA_REPLAY=1).
+ */
+const PAGINA_REPLAY = "/replay";
 
 // Ids da §5.2, na ordem do catálogo (escritos à mão, para pegar uma troca).
 const IDS = [
@@ -43,10 +46,18 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function montar() {
   const view = render(<CatalogoInterativo itens={CATALOGO} />);
+  const raiz = view.container.querySelector<HTMLElement>(".catalogo")!;
+  return { ...view, raiz };
+}
+
+/** A seção inteira, que lê a chave da página do replay (`paginaReplayAtiva()`). */
+function montarSecao() {
+  const view = render(<Catalogo />);
   const raiz = view.container.querySelector<HTMLElement>(".catalogo")!;
   return { ...view, raiz };
 }
@@ -503,18 +514,20 @@ describe("catálogo: estado fechado", () => {
     expect((await axe.run(container)).violations).toEqual([]);
   });
 
-  it("'Quero saber mais' do replay leva à página do replay (sem marcar assunto); no Rota de Vendas, 'aplicativo'; no Site para clínicas, 'outro'", () => {
+  it("'Quero saber mais' no <details> marca o assunto: replay → 'replay' (sem página dele, chave desligada); Rota de Vendas → 'aplicativo'; Site para clínicas → 'outro'", () => {
     const handler = vi.fn();
     const parar = onInterestSelected(handler);
     const { raiz } = montar();
 
-    // Produto com página própria (siteUrl): o botão abre a página, não o formulário.
-    const replay = within(cartao(raiz, "replay").querySelector<HTMLElement>("details.catalogo__ficha")!);
-    const saberReplay = replay.getByRole("link", { name: "Quero saber mais sobre Replay para quadras", hidden: true });
-    expect(saberReplay.getAttribute("href")).toBe(REPLAY_SITE_URL);
-    saberReplay.addEventListener("click", (event) => event.preventDefault()); // o jsdom não navega para fora
+    const ficha = cartao(raiz, "replay").querySelector<HTMLElement>("details.catalogo__ficha")!;
+    const saberReplay = within(ficha).getByRole("link", {
+      name: "Quero saber mais sobre Replay para quadras",
+      hidden: true,
+    });
+    expect(saberReplay.getAttribute("href")).toBe("#contato");
+    expect(ficha.querySelector(".catalogo__site")).toBeNull();
     fireEvent.click(saberReplay);
-    expect(handler).not.toHaveBeenCalled();
+    expect(handler).toHaveBeenLastCalledWith("replay");
 
     const rota = within(cartao(raiz, "rota-de-vendas"));
     const saberRota = rota.getByRole("link", { name: "Quero saber mais sobre Rota de Vendas", hidden: true });
@@ -526,7 +539,34 @@ describe("catálogo: estado fechado", () => {
     const clinicas = within(cartao(raiz, "site-clinicas"));
     fireEvent.click(clinicas.getByRole("link", { name: "Quero saber mais sobre Site para clínicas", hidden: true }));
     expect(handler).toHaveBeenLastCalledWith("outro");
-    expect(handler).toHaveBeenCalledTimes(2);
+    expect(handler).toHaveBeenCalledTimes(3);
+    parar();
+  });
+
+  it("com a página do replay ligada (PAGINA_REPLAY=1), o 'Quero saber mais' e o link da página no <details> do replay levam a /replay, sem marcar assunto; os outros seguem no formulário", () => {
+    vi.stubEnv("PAGINA_REPLAY", "1");
+    const handler = vi.fn();
+    const parar = onInterestSelected(handler);
+    const { raiz } = montarSecao();
+
+    const ficha = within(cartao(raiz, "replay").querySelector<HTMLElement>("details.catalogo__ficha")!);
+    const saberReplay = ficha.getByRole("link", { name: "Quero saber mais sobre Replay para quadras", hidden: true });
+    expect(saberReplay.getAttribute("href")).toBe(PAGINA_REPLAY);
+    saberReplay.addEventListener("click", (event) => event.preventDefault()); // o jsdom não navega para outra página
+    fireEvent.click(saberReplay);
+    expect(handler).not.toHaveBeenCalled();
+    expect(
+      ficha.getByRole("link", { name: landingContent.produtos.replay.siteLinkLabel, hidden: true }).getAttribute("href"),
+    ).toBe(PAGINA_REPLAY);
+
+    for (const slug of IDS.slice(1)) {
+      const outro = cartao(raiz, slug);
+      expect(outro.querySelector("a.catalogo__saber-mais")?.getAttribute("href"), slug).toBe("#contato");
+      expect(outro.querySelector(".catalogo__site"), slug).toBeNull();
+    }
+    const rota = within(cartao(raiz, "rota-de-vendas"));
+    fireEvent.click(rota.getByRole("link", { name: "Quero saber mais sobre Rota de Vendas", hidden: true }));
+    expect(handler).toHaveBeenLastCalledWith("aplicativo");
     parar();
   });
 });
@@ -781,7 +821,8 @@ describe("catálogo: estado aberto", () => {
   });
 
   it("'Quero saber mais' no painel leva a #contato: fecha sem levar o foco (nem a rolagem) de volta ao cartão", async () => {
-    // O Rota de Vendas: o "Quero saber mais" do replay abre a página dele (siteUrl).
+    // O Rota de Vendas, que nunca tem página própria: o "Quero saber mais" do
+    // replay abre a página dele quando a chave está ligada (teste abaixo).
     const { raiz } = montar();
     fireEvent.click(within(abrir(raiz)).getByRole("button", { name: catalogoUi.proximo }));
     const painel = raiz.querySelector<HTMLElement>(".catalogo__painel")!;
@@ -801,12 +842,26 @@ describe("catálogo: estado aberto", () => {
     expect(window.location.hash).toBe("#contato");
   });
 
-  it("no painel do replay, 'Quero saber mais' e 'Ver o site' abrem a página do replay", () => {
-    const { raiz } = montar();
+  it("no painel do replay com a chave desligada: 'Quero saber mais' vai ao formulário e não há link de página", () => {
+    vi.stubEnv("PAGINA_REPLAY", "");
+    const { raiz } = montarSecao();
     const painel = abrir(raiz);
     const saber = within(painel).getByRole("link", { name: /Quero saber mais sobre Replay para quadras/ });
-    expect(saber.getAttribute("href")).toBe(REPLAY_SITE_URL);
-    expect(within(painel).getByRole("link", { name: catalogoUi.siteLink }).getAttribute("href")).toBe(REPLAY_SITE_URL);
+    expect(saber.getAttribute("href")).toBe("#contato");
+    expect(painel.querySelector(".catalogo__painel-site")).toBeNull();
+  });
+
+  it("no painel do replay com PAGINA_REPLAY=1: 'Quero saber mais' e 'Ver a página do replay' abrem /replay", () => {
+    vi.stubEnv("PAGINA_REPLAY", "1");
+    const { raiz } = montarSecao();
+    const painel = abrir(raiz);
+    const saber = within(painel).getByRole("link", { name: /Quero saber mais sobre Replay para quadras/ });
+    expect(saber.getAttribute("href")).toBe(PAGINA_REPLAY);
+    const site = within(painel).getByRole("link", { name: landingContent.produtos.replay.siteLinkLabel });
+    expect(site.getAttribute("href")).toBe(PAGINA_REPLAY);
+    expect(site.classList.contains("catalogo__painel-site")).toBe(true);
+    // O rótulo genérico "Ver o site" não é o do replay (docs/landing-copy.md §10.12).
+    expect(within(painel).queryByRole("link", { name: catalogoUi.siteLink })).toBeNull();
   });
 
   it("fechar pelo X ou pelo voltar do navegador foca o cartão sem rolar a página (preventScroll)", () => {
@@ -1396,6 +1451,16 @@ describe("catálogo: CSS (foco nos laterais, cores forçadas e altura sem JS)", 
       expect(lateral.i).toBeGreaterThan(-1);
       expect(foco.i).toBeGreaterThan(lateral.i);
     }
+  });
+
+  // Com a página do replay ligada, o link "Ver a página do replay" divide a
+  // linha com as setas e o X do painel: a 360 px quem cede é ele (quebra a
+  // linha), e os botões ficam com os 44 px.
+  it("as setas e o X do painel não encolhem (flex: none)", () => {
+    const botoes = regra(".catalogo__painel-seta,\n.catalogo__fechar");
+    expect(botoes.i).toBeGreaterThan(-1);
+    expect(botoes.corpo).toMatch(/flex: none;/);
+    expect(botoes.corpo).toMatch(/width: 44px;/);
   });
 
 

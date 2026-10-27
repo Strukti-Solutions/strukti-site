@@ -222,6 +222,25 @@ describe("menu Produtos", () => {
     expect(lista.hidden).toBe(true);
   });
 
+  // Spec da página do replay (2026-10-26, Q19): com a chave ligada, a home
+  // passa o endereço da página (src/app/page.tsx). O endereço é escrito à mão.
+  it("com linkReplay, o replay do menu Produtos leva à página dele e fecha o menu; os outros seguem em #slug", () => {
+    render(<TopBar linkReplay="/replay" />);
+    const botao = getProdutos();
+    fireEvent.click(botao);
+    const lista = getLista();
+
+    const esperados = GRUPOS.flatMap((grupo) => CATALOGO.filter((item) => item.tipo === grupo.tipo));
+    expect(within(lista).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual(
+      esperados.map((item) => [item.nome, item.slug === "replay" ? "/replay" : `#${item.slug}`]),
+    );
+
+    const replay = within(lista).getByRole("link", { name: landingContent.produtos.replay.name });
+    replay.addEventListener("click", (event) => event.preventDefault()); // o jsdom não navega
+    fireEvent.click(replay);
+    expect(botao.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("Esc fecha e devolve o foco ao botão; clique fora fecha", () => {
     render(<TopBar />);
     const botao = getProdutos();

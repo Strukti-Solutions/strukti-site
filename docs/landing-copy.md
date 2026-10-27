@@ -314,7 +314,7 @@ Selo: **Piloto gratuito** (`piloto`).
 
 *Nota: o link fica escondido enquanto o endereço não existir (`produtos.replay.siteUrl: null`). Quando a página própria do replay existir (item 8), este link e o "Replay" da barra do topo passam a abri-la; o rótulo será revisto junto, porque pode ser uma página deste site, e não outro site. Endereço: [A PREENCHER: endereço da página do replay].*
 
-*Nota (26/10/2026): a página do replay existe (repo Camera_Replay): `produtos.replay.siteUrl` = https://camera-replay.vercel.app, por enquanto a página inicial dela (a busca de quadras), decisão do Thiago. No catálogo, o "Quero saber mais" do replay passa a abrir essa página (os outros produtos seguem no formulário) e o "Ver o site" aparece. O "Replay" da barra do topo continua levando ao cartão do catálogo; o rótulo "Ver o site" não mudou.*
+*Nota (27/10/2026; substitui a nota de 26/10 do PR #15, que levava este link e o "Quero saber mais" do replay ao app do replay): a página própria do replay é a `/replay` deste site (spec `docs/superpowers/specs/2026-10-26-pagina-replay-design.md`, Q19), atrás da chave `paginaReplay`, desligada até os portões da spec (§8). `produtos.replay.siteUrl` continua `null`. Com a chave desligada, nada muda na landing: este link fica escondido e o "Quero saber mais" do replay leva ao formulário. Com ela ligada, este link, o "Quero saber mais" do replay no catálogo e o "Replay para quadras" do menu Produtos levam a `/replay`, juntos. O link para o app do replay sai da landing e fica só na página do replay (10.9). O código já usa o rótulo proposto em 10.12, sujeito à aprovação do Thiago; até ela, a linha acima continua como aprovada na 2.2.*
 
 **Vídeo do replay (`produtos.replay.video`):**
 

@@ -34,8 +34,20 @@ const ROTULO = landingContent.header.nav.find((item) => item.href === "#produtos
  * Sem JS, o botão não abriria nada: o servidor (e o 1º render do cliente,
  * para a hidratação não divergir) traz um link "Produtos" para #produtos, que
  * vira o botão depois de montar, como o `data-js` do catálogo.
+ *
+ * `linkReplay`: o endereço da página do replay, que a home passa quando a
+ * chave dela está ligada (spec 2026-10-26-pagina-replay, Q19); o item do
+ * replay leva a ela em vez de `#replay`. Sem ele, nada muda.
  */
-export function MenuProdutos({ ativo, aoEscolher }: { ativo: boolean; aoEscolher: () => void }) {
+export function MenuProdutos({
+  ativo,
+  aoEscolher,
+  linkReplay,
+}: {
+  ativo: boolean;
+  aoEscolher: () => void;
+  linkReplay?: string;
+}) {
   const [aberto, setAberto] = useState(false);
   const [js, setJs] = useState(false);
   const raizRef = useRef<HTMLDivElement>(null);
@@ -115,7 +127,7 @@ export function MenuProdutos({ ativo, aoEscolher }: { ativo: boolean; aoEscolher
               <ul aria-labelledby={rotuloId} className="topbar__produtos-lista">
                 {grupo.itens.map((item) => (
                   <li key={item.slug}>
-                    <a href={`#${item.slug}`} onClick={escolher}>
+                    <a href={item.slug === "replay" && linkReplay ? linkReplay : `#${item.slug}`} onClick={escolher}>
                       {item.nome}
                     </a>
                   </li>

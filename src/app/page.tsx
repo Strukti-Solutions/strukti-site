@@ -15,6 +15,7 @@ import { Contato } from "@/components/sections/Contato";
 import { Faq } from "@/components/sections/Faq";
 import { Rodape } from "@/components/sections/Rodape";
 import { linkBancadaSeAtiva } from "@/lib/bancada/link";
+import { REPLAY_PATH, paginaReplayAtiva } from "@/lib/paginaReplay";
 import { FioPrototipo } from "@/components/spike/FioPrototipo";
 
 /**
@@ -33,10 +34,14 @@ export default function Home() {
   // A barra do topo e o hero mudam juntos (ver siteConfig.heroVariant).
   const variant = siteConfig.heroVariant;
   const HeroSection = HERO_SECTIONS[variant];
+  // Com a chave da página do replay ligada, o replay do menu Produtos leva a
+  // ela (o catálogo lê a mesma chave). Desligada, nada muda (spec
+  // 2026-10-26-pagina-replay, Q19 e §8).
+  const linkReplay = paginaReplayAtiva() ? REPLAY_PATH : undefined;
 
   return (
     <>
-      {variant === "classic" ? <Header /> : <TopBar linkBancada={linkBancadaSeAtiva()} />}
+      {variant === "classic" ? <Header /> : <TopBar linkBancada={linkBancadaSeAtiva()} linkReplay={linkReplay} />}
       {/* data-hero-variant: o check:browser lê daqui qual hero conferir. */}
       <main id="conteudo-principal" data-hero-variant={variant}>
         <HeroSection />

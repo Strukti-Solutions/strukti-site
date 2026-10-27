@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { HeroVariant } from "@/config/site";
 import { siteConfig } from "@/config/site";
@@ -144,5 +145,68 @@ describe.each(["expansao", "estudio", "video", "classic", "notebook"] as const)(
     // "Como funciona" agora só existe no conteúdo de cada produto do catálogo.
     const foraDoCatalogo = [...container.querySelectorAll("main > section:not(#produtos)")];
     expect(foraDoCatalogo.filter((secao) => within(secao as HTMLElement).queryByText("Como funciona"))).toEqual([]);
+  });
+});
+
+// Links da landing para a página do replay (spec 2026-10-26-pagina-replay,
+// Q19 e §8): só com a chave ligada. Desligada, nada muda na landing. O
+// endereço é escrito à mão, para o teste pegar uma troca.
+describe("home — links do replay para /replay (chave da página)", () => {
+  const PAGINA = "/replay";
+
+  beforeEach(() => {
+    heroVariant.current = "notebook";
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** O HTML do servidor da home, num nó para consultar. */
+  function servidor() {
+    const html = renderToString(<Home />);
+    const doc = document.createElement("div");
+    doc.innerHTML = html;
+    return { html, doc };
+  }
+
+  const saberMais = (doc: HTMLElement, slug: string) =>
+    doc.querySelector(`#${slug} details.catalogo__ficha a.catalogo__saber-mais`)?.getAttribute("href");
+  const linkDoMenu = (doc: HTMLElement, nome: string) =>
+    [...doc.querySelectorAll<HTMLAnchorElement>(".topbar__produtos-menu a")].find((a) => a.textContent === nome);
+
+  it("com a chave desligada, nenhum href=\"/replay\": o 'Quero saber mais' do replay vai ao formulário e o menu ao cartão", () => {
+    vi.stubEnv("PAGINA_REPLAY", "");
+    const { html, doc } = servidor();
+
+    expect(html).not.toContain(`href="${PAGINA}"`);
+    expect(saberMais(doc, "replay")).toBe("#contato");
+    expect(doc.querySelector("#replay .catalogo__site")).toBeNull();
+    expect(linkDoMenu(doc, landingContent.produtos.replay.name)?.getAttribute("href")).toBe("#replay");
+    expect(html).not.toContain("camera-replay.vercel.app");
+  });
+
+  it("com PAGINA_REPLAY=1, o 'Quero saber mais' e o link da página do replay e o item do menu Produtos levam a /replay; os outros 9 seguem no formulário", () => {
+    vi.stubEnv("PAGINA_REPLAY", "1");
+    const { html, doc } = servidor();
+
+    // Os três links de Q19, e só eles.
+    expect(saberMais(doc, "replay")).toBe(PAGINA);
+    const site = doc.querySelector<HTMLAnchorElement>("#replay .catalogo__site a");
+    expect(site?.getAttribute("href")).toBe(PAGINA);
+    expect(site?.textContent).toBe(landingContent.produtos.replay.siteLinkLabel);
+    expect(linkDoMenu(doc, landingContent.produtos.replay.name)?.getAttribute("href")).toBe(PAGINA);
+    expect(html.match(/href="\/replay"/g)).toHaveLength(3);
+
+    const outros = CATALOGO.filter((item) => item.slug !== "replay");
+    expect(outros).toHaveLength(9);
+    for (const item of outros) {
+      expect(saberMais(doc, item.slug), item.slug).toBe("#contato");
+      expect(doc.querySelector(`#${item.slug} .catalogo__site`), item.slug).toBeNull();
+      expect(linkDoMenu(doc, item.nome)?.getAttribute("href"), item.slug).toBe(`#${item.slug}`);
+    }
+
+    // O link para o app do replay sai da landing (fica só na página do replay).
+    expect(html).not.toContain("camera-replay.vercel.app");
   });
 });

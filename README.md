@@ -493,10 +493,16 @@ Estas pendências vêm de `docs/landing-copy.md` e também aparecem, marcadas co
 O grupo decide se bloqueia: **fotos da equipe**. A página funciona com as
 iniciais no hexágono.
 
-O endereço da página do replay (`landingContent.produtos.replay.siteUrl`) já
-está definido: https://camera-replay.vercel.app (repo Camera_Replay). No
-catálogo, o "Quero saber mais" e o "Ver o site" do replay levam a ela; com
-`null`, o "Quero saber mais" volta ao formulário e o "Ver o site" some.
+Não bloqueia a landing: **página do replay** (`/replay`, spec
+`docs/superpowers/specs/2026-10-26-pagina-replay-design.md`). Ela fica atrás
+da chave `siteConfig.paginaReplay` (ou `PAGINA_REPLAY=1` no ambiente),
+desligada até os portões da spec (§8). Desligada, `/replay` responde 404 e a
+landing não muda: o "Quero saber mais" do replay leva ao formulário e o link
+da página fica escondido (`landingContent.produtos.replay.siteUrl` é `null`).
+Ligada, o "Quero saber mais" e o "Ver a página do replay" do catálogo e o
+"Replay para quadras" do menu Produtos levam a `/replay`. O link para o app
+do replay (camera-replay.vercel.app) não fica na landing, só na página do
+replay.
 
 Não publicar (fazer deploy real) enquanto essas pendências não forem resolvidas.
 Rode `npm run check:placeholders` antes do deploy para confirmar.

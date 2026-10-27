@@ -68,7 +68,14 @@ export interface ItemCatalogo {
     comoFunciona: readonly [Passo, Passo, Passo];
     telas: readonly TelaIlustrativa[];
   };
+  /**
+   * A página própria do produto: com ela, o "Quero saber mais" leva a ela (em
+   * vez do formulário) e aparece o link do site. Só o replay, e só com a
+   * chave da página dele ligada (a seção Catalogo põe `/replay` aqui).
+   */
   siteUrl?: string | null;
+  /** Rótulo do link do site; sem ele, o genérico `catalogoUi.siteLink`. */
+  siteLinkLabel?: string;
   interesse: Interest;
 }
 
@@ -144,6 +151,8 @@ export const CATALOGO: readonly ItemCatalogo[] = [
       ]),
     },
     siteUrl: REPLAY.siteUrl,
+    // PROPOSTA (docs/landing-copy.md §10.12), sujeita à aprovação do Thiago.
+    siteLinkLabel: REPLAY.siteLinkLabel,
     interesse: "replay",
   },
   {

@@ -211,9 +211,18 @@ export const landingContent = {
         description:
           'Numa arena à noite, o Lucas faz um gol no society e aperta o botão no alambrado: o anel de luz pisca duas vezes. O mesmo gol aparece de novo, visto pela câmera fixa atrás do gol, com a marca "Arena Pôr do Sol 20:37" e o texto "O sistema salva os últimos 30 segundos". Na areia, a Bia aperta o botão depois de um ponto, e o lance volta pela câmera atrás da linha de fundo, às 20:52: "Funciona em qualquer quadra: society, areia, futsal". No bar, o celular mostra a busca do lance, a lista de lances de hoje e o lance das 20:37, com os botões Baixar e Compartilhar e o aviso "Disponível por 7 dias". A TV do bar passa o replay. No fim, o logo da Strukti, a frase "O jogador aperta o botão e o lance chega no celular." e o WhatsApp (83) 99968-3670.',
       },
-      // Página do replay (repo Camera_Replay): "Quero saber mais" e "Ver o
-      // site" do replay no catálogo levam a ela. null esconde o link.
-      siteUrl: "https://camera-replay.vercel.app" as string | null,
+      // Endereço da página do replay: fica null. A página é a /replay deste
+      // site, atrás da chave paginaReplay (src/lib/paginaReplay.ts): com ela
+      // ligada, a seção Catalogo põe REPLAY_PATH no item do replay, e o
+      // "Quero saber mais" e o link abaixo levam a ela (spec
+      // 2026-10-26-pagina-replay, Q19 e §8). O link para o app do replay
+      // (camera-replay.vercel.app) não fica na landing, só na página do
+      // replay. null: o link some e o "Quero saber mais" vai ao formulário.
+      siteUrl: null as string | null,
+      // PROPOSTA, sujeita à aprovação do Thiago (docs/landing-copy.md §10.12,
+      // ainda [proposta]): o rótulo do link para a página do replay, no
+      // lugar do genérico catalogoUi.siteLink ("Ver o site").
+      siteLinkLabel: "Ver a página do replay",
     },
   },
 
@@ -456,7 +465,9 @@ export const landingContent = {
       "Curso de cada pessoa da equipe (siteConfig.team[].course, ainda pendente nas 4 pessoas).",
     ],
     grupoDecide: ["Fotos da equipe. A página funciona com as iniciais; o grupo decide se publica sem fotos."],
-    naoBloqueiam: [] as string[],
+    naoBloqueiam: [
+      'Página do replay (/replay): fica atrás da chave paginaReplay, desligada até os portões da spec da página (§8). Enquanto isso, o "Quero saber mais" do replay no catálogo leva ao formulário e o link para a página fica escondido.',
+    ] as string[],
   },
 
   privacidade: {

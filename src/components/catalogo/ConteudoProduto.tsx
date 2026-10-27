@@ -59,7 +59,8 @@ export function VisaoGeralTexto({ item }: { item: ItemCatalogo }) {
         ))}
       </ul>
       {item.siteUrl ? (
-        // Produto com página própria (o replay): o botão leva a ela.
+        // Produto com página própria (o replay, com a chave da página ligada):
+        // o botão leva a ela.
         <a href={item.siteUrl} className="btn btn--primary catalogo__saber-mais">
           {saberMais}
         </a>

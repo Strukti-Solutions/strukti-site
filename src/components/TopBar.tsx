@@ -29,8 +29,12 @@ export const TOPBAR_WIDE_QUERY = "(min-width: 75em)";
  * A árvore é uma só em qualquer largura: o que muda é o CSS (seção "Barra do
  * topo" de globals.css). O botão vem antes do painel no DOM, para o Tab
  * seguir do botão para os links quando o painel abre.
+ *
+ * `linkReplay`: o endereço da página do replay, só quando a chave dela está
+ * ligada (a home decide no servidor, com `paginaReplayAtiva()`); o item do
+ * replay no menu "Produtos ▾" leva a ela em vez de `#replay`.
  */
-export function TopBar({ linkBancada }: { linkBancada?: LinkBancada } = {}) {
+export function TopBar({ linkBancada, linkReplay }: { linkBancada?: LinkBancada; linkReplay?: string } = {}) {
   const { nav, whatsappButton, menuButton } = landingContent.header;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -171,7 +175,11 @@ export function TopBar({ linkBancada }: { linkBancada?: LinkBancada } = {}) {
             {nav.map((item) => (
               <li key={item.href}>
                 {item.href === "#produtos" ? (
-                  <MenuProdutos ativo={activeHref === item.href} aoEscolher={() => setOpen(false)} />
+                  <MenuProdutos
+                    ativo={activeHref === item.href}
+                    aoEscolher={() => setOpen(false)}
+                    linkReplay={linkReplay}
+                  />
                 ) : (
                   <a
                     href={item.href}

@@ -286,7 +286,7 @@ export function PainelProduto({ item, posicao, direcao, animar, aoFechar, aoPass
           <div className="catalogo__painel-acoes">
             {item.siteUrl && (
               <a className="catalogo__painel-site" href={item.siteUrl}>
-                {catalogoUi.siteLink}
+                {item.siteLinkLabel ?? catalogoUi.siteLink}
               </a>
             )}
             {varios && (

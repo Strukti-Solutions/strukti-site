@@ -141,6 +141,16 @@ describe("CATALOGO (spec §5)", () => {
     for (const item of CATALOGO.slice(1)) expect(item.siteUrl, item.slug).toBeNull();
   });
 
+  // Spec da página do replay (2026-10-26), Q19: o link para o app do replay
+  // sai da landing. O endereço da página (/replay) entra só com a chave
+  // ligada, pela seção Catalogo; aqui o conteúdo fica sem endereço.
+  it("o replay não tem endereço no conteúdo (a chave da página decide) e o rótulo do link é o dele; os outros usam o genérico", () => {
+    expect(landingContent.produtos.replay.siteUrl).toBeNull();
+    expect(porSlug("replay").siteLinkLabel).toBe(landingContent.produtos.replay.siteLinkLabel);
+    expect(landingContent.produtos.replay.siteLinkLabel).not.toBe(catalogoUi.siteLink);
+    for (const item of CATALOGO.slice(1)) expect(item.siteLinkLabel, item.slug).toBeUndefined();
+  });
+
   it("só os 3 reais têm vídeo no painel; os inventados mostram a arte grande", () => {
     for (const item of CATALOGO) {
       if (REAIS.includes(item.slug)) expect(item.painel.video, item.slug).toBeDefined();
