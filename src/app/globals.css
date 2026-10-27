@@ -5074,6 +5074,569 @@ textarea.field__input {
 }
 
 /* ------------------------------------------------------------------ */
+/* Página do replay (/replay; spec 2026-10-26-pagina-replay, Tarefa B6) */
+/* ------------------------------------------------------------------ */
+/*
+ * A página de vendas do replay para o dono da quadra, na família da landing:
+ * escuro para mostrar (topo, pacote, tecnologia), papel para ler (o jeito de
+ * hoje, o que muda, o piloto, as dúvidas e a chamada), as composições da
+ * MASTER §5.2 e a junta. As entradas são as do Reveal (fade + 16 px, uma vez,
+ * em sequência nas listas); com movimento reduzido, tudo parado e à vista.
+ */
+
+/* ---------- Topo ---------- */
+/* Começa abaixo da barra fixa (MASTER §8.3.1). */
+.replay-topo {
+  padding-top: calc(var(--topbar-height) + var(--topbar-joint) + var(--space-7));
+  padding-bottom: var(--section-space);
+}
+
+.replay-topo__grade {
+  display: grid;
+  gap: var(--space-7);
+}
+
+@media (min-width: 1024px) {
+  .replay-topo {
+    padding-top: calc(var(--topbar-height) + var(--topbar-joint) + var(--space-9));
+  }
+
+  /* Lado a lado, como o hero (MASTER §9.2): o texto à esquerda, o vídeo à direita. */
+  .replay-topo__grade {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: var(--space-8);
+    align-items: center;
+  }
+}
+
+/* O sobretítulo é o nome do produto: ciano no escuro, sem caixa-alta (MASTER §4). */
+.replay-topo__sobretitulo {
+  margin: 0 0 var(--space-4);
+  color: var(--color-cyan-300);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .replay-topo__sobretitulo {
+    font-size: 1.125rem;
+  }
+}
+
+.replay-topo__titulo {
+  max-width: 14ch;
+}
+
+.replay-topo__subtitulo {
+  margin-top: var(--space-5);
+}
+
+.replay-topo__acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.replay-topo__nota {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* O botão do piloto, o de maior destaque da página (MASTER §8.1): no
+   celular, na largura do conteúdo, ao alcance do polegar. Até 400 px, o
+   respiro e a fonte do botão da barra (MASTER §8.3), para o texto caber numa
+   linha a 360 px. */
+@media (max-width: 479px) {
+  .replay-cta {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .replay-cta {
+    gap: 8px;
+    padding-inline: 14px;
+    font-size: 0.9375rem;
+  }
+}
+
+.replay-topo__midia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* O vídeo num palco (MASTER §8.13): a moldura em volta, mais folga embaixo
+   (o chão), onde fica o selo de ilustração, fora do pôster. O selo fica no
+   fluxo, no canto do chão: com o espaçamento de texto da WCAG 1.4.12, o palco
+   cresce em vez de o selo subir para cima do pôster. */
+.replay-topo__palco {
+  display: grid;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.replay-topo__palco .selo--ilustracao {
+  position: static;
+  justify-self: end;
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .replay-topo__palco {
+    padding: var(--space-5) var(--space-5) var(--space-4);
+  }
+
+  .replay-topo__palco .selo--ilustracao {
+    margin-top: var(--space-4);
+  }
+}
+
+.replay-topo__tela {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background-color: var(--color-navy-950);
+  box-shadow: var(--shadow-screen);
+}
+
+/* A luz de estúdio acende quando a página abre: o único movimento que
+   acontece sozinho (o do topo, MASTER §6), decorativo, sem mexer no texto. */
+@media (prefers-reduced-motion: no-preference) {
+  .replay-topo__palco .palco__luz {
+    animation: replay-luz-acende 700ms var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes replay-luz-acende {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Listas ---------- */
+/* Lista curta (ListaMarcada): um traço na cor de destaque da superfície
+   (elétrico no papel, ciano no escuro, os mesmos do --link). Não é número
+   nem ícone: os itens não são sequência (MASTER §10). */
+.replay-lista {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.replay-lista > li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.replay-lista > li::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  margin-top: 0.75em;
+  border-radius: 1px;
+  background-color: var(--link);
+}
+
+/* ---------- O jeito de hoje ---------- */
+/* As dores, em régua (MASTER §8.5), com um traço cinza: o mesmo traço volta
+   em "O que muda para você", na cor de ação. */
+.replay-hoje {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+.replay-hoje__item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: var(--space-4);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.replay-hoje__item::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  margin-top: 0.75em;
+  border-radius: 1px;
+  background-color: var(--color-navy-300);
+}
+
+@media (min-width: 1024px) {
+  .replay-hoje__item {
+    padding-block: var(--space-6);
+    font-size: 1.3125rem;
+  }
+}
+
+/* ---------- O pacote ---------- */
+/* Os dois lados e a frase que os liga numa parede (MASTER §5.5). */
+.replay-pacote {
+  display: grid;
+  gap: var(--joint-width);
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  background-color: var(--joint);
+}
+
+.replay-pacote :focus-visible {
+  outline-offset: -3px;
+}
+
+.replay-pacote__lados {
+  display: grid;
+  gap: var(--joint-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .replay-pacote__lados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.replay-pacote__lado,
+.replay-pacote__liga {
+  border-radius: var(--radius-joint);
+  background-color: var(--surface-raised);
+}
+
+.replay-pacote__lado {
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.replay-pacote__liga {
+  padding: var(--space-5) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .replay-pacote__lado {
+    padding: var(--space-5) var(--space-5) var(--space-7);
+  }
+
+  .replay-pacote__liga {
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+.replay-pacote__liga p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .replay-pacote__liga p {
+    font-size: 1.3125rem;
+  }
+}
+
+/* A vitrine de cada lado: um palco do mesmo tamanho nos dois (a tela do
+   painel, com a luz; o render do botão, cobrindo o palco). */
+.replay-pacote__vitrine {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 11;
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  border-radius: var(--radius-2);
+}
+
+.replay-pacote__vitrine .tela-print {
+  width: min(100%, 30rem);
+}
+
+.replay-pacote__botao picture,
+.replay-pacote__botao img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.replay-pacote__botao img {
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+
+/* ---------- O que muda para você ---------- */
+/* As duas telas do jogador no lado fixo, em degrau. */
+.replay-vantagens__telas {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin-top: var(--space-6);
+}
+
+.replay-vantagens__telas .tela-print {
+  width: min(calc(50% - var(--space-2)), 11rem);
+}
+
+.replay-vantagens__telas .tela-print + .tela-print {
+  margin-top: var(--space-7);
+}
+
+@media (min-width: 1024px) {
+  .replay-vantagens__telas .tela-print {
+    width: min(calc(50% - var(--space-2)), 13rem);
+  }
+}
+
+.replay-vantagens {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+/* O traço das dores, agora na cor de ação, ao lado do título. */
+.replay-vantagens__item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: var(--space-4);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.replay-vantagens__item::before {
+  content: "";
+  grid-row: 1;
+  width: 24px;
+  height: 3px;
+  margin-top: 0.6em;
+  border-radius: 1px;
+  background-color: var(--color-electric-700);
+}
+
+.replay-vantagens__item > * {
+  grid-column: 2;
+}
+
+@media (min-width: 1024px) {
+  .replay-vantagens__item {
+    padding-block: var(--space-6);
+  }
+}
+
+/* ---------- O que tem por trás ---------- */
+/* Na fileira de cima o que fica na arena (botão, câmera, Wi-Fi); na de
+   baixo, o que fica na internet (nuvem, pagamento). */
+@media (min-width: 768px) {
+  .replay-tec {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .replay-tec > :nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+
+  .replay-tec > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .replay-tec__item .body-muted {
+    font-size: 1rem;
+  }
+}
+
+.replay-tec__detalhes {
+  margin-top: var(--space-5);
+}
+
+/* O "+" do acordeão em ciano, a cor de destaque do escuro. */
+.surface-space .replay-tec__detalhes .faq__plus {
+  color: var(--color-cyan-300);
+}
+
+.replay-tec__lista {
+  margin: 0;
+  padding: 0 20px 22px;
+}
+
+@media (min-width: 768px) {
+  .replay-tec__lista {
+    padding: 0 28px 26px;
+  }
+}
+
+/* ---------- O piloto ---------- */
+.replay-piloto__condicoes {
+  max-width: 56ch;
+  margin: var(--space-6) 0 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ---------- Chamada final ---------- */
+/* Texto + formulário (MASTER §5.2), com o link discreto do app embaixo do
+   texto no computador e no fim no celular. */
+.replay-chamada {
+  display: grid;
+  gap: var(--space-7);
+  grid-template-areas:
+    "texto"
+    "form"
+    "app";
+}
+
+.replay-chamada__texto {
+  grid-area: texto;
+}
+
+.replay-chamada__form {
+  grid-area: form;
+}
+
+.replay-chamada__app {
+  grid-area: app;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.replay-chamada__texto .lead {
+  margin-top: var(--space-4);
+}
+
+.replay-chamada__texto .btn {
+  margin-top: var(--space-6);
+}
+
+.replay-chamada__form-intro {
+  margin: 0 0 var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .replay-chamada {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "texto form"
+      "app form";
+    column-gap: calc(100% / 12 + var(--space-5));
+    row-gap: var(--space-6);
+  }
+}
+
+/* ---------- Telas do sistema (TelaPrint) ---------- */
+/* As molduras do catálogo (celular com a borda arredondada; navegador com a
+   barra e os três pontos), com a tela do tamanho da captura. */
+.tela-print {
+  margin: 0;
+  width: 100%;
+}
+
+.tela-print__moldura {
+  overflow: hidden;
+  background-color: var(--color-navy-950);
+}
+
+.tela-print--celular .tela-print__moldura {
+  border: 6px solid var(--color-navy-700);
+  border-radius: 22px;
+}
+
+.tela-print--computador .tela-print__moldura {
+  padding-top: 18px;
+  border: 1px solid var(--color-navy-700);
+  border-radius: var(--radius-2);
+  background:
+    radial-gradient(circle at 10px 9px, var(--color-navy-400) 3px, transparent 3.5px),
+    radial-gradient(circle at 22px 9px, var(--color-navy-400) 3px, transparent 3.5px),
+    radial-gradient(circle at 34px 9px, var(--color-navy-400) 3px, transparent 3.5px),
+    var(--color-navy-700);
+}
+
+/* A tela tem a proporção da captura (390 × 844 e 1440 × 900). Se o texto do
+   quadro pendente não couber (fonte maior, WCAG 1.4.12), ela cresce. */
+.tela-print__tela {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-navy-800);
+}
+
+.tela-print--celular .tela-print__tela {
+  aspect-ratio: 390 / 844;
+}
+
+.tela-print--computador .tela-print__tela {
+  aspect-ratio: 1440 / 900;
+}
+
+.tela-print__tela img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* O quadro de um print que ainda não existe: o aviso, no traço do selo
+   "Em breve" (MASTER §8.14), e o que o print vai mostrar. */
+.tela-print__pendente {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.tela-print--celular .tela-print__pendente {
+  padding: var(--space-3) var(--space-2);
+}
+
+.tela-print__aviso {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px dashed var(--color-navy-300);
+  border-radius: var(--radius-1);
+  color: var(--color-navy-100);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tela-print__alt {
+  margin: 0;
+  color: var(--color-navy-200);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.tela-print__selo {
+  margin-top: var(--space-2);
+  color: var(--text-subtle);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
 /* SPIKE: prévia [S1-B/S1-A] — descartável, sem portões                 */
 /* ------------------------------------------------------------------ */
 /* Hero: sem o 3D (o fio desenha o símbolo, ?fio=costura); no celular, a
