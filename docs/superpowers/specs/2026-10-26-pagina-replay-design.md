@@ -1,7 +1,7 @@
 # Página do replay para o dono da quadra (`/replay`) — design
 
 Data: 26/10/2026. Decisões do Thiago numa sessão de perguntas (Q1–Q23), registradas abaixo.
-Status: aguardando aprovação deste documento.
+Status: aguardando aprovação deste documento. Revisado por um construtor (builder check) em 26/10/2026.
 
 ## 1. Por que
 
@@ -66,6 +66,8 @@ entediante.
 | Q18 | Piloto: "piloto gratuito nas primeiras quadras; as condições a gente combina na conversa". Sem prazo, equipamento ou região. |
 | Q19 | Na landing, o "Quero saber mais" e o "Ver o site" do replay no catálogo e o "Replay" da barra do topo levam a **`/replay`**. O link para o app (camera-replay.vercel.app) sai da landing e fica só na página do replay. O PR #15 é reaproveitado para isso. |
 | Q20 | Entregas em §8. |
+| Q24 | O lance que aparece nos prints é **gravado de verdade com a câmera da bancada** (mesmo que não seja numa quadra), pelo caminho real do sistema. Nada de quadro do vídeo de ilustração dentro de tela marcada como real. Se a câmera da bancada não estiver disponível, o lance aparece só com a capa vazia e o Claude avisa antes. O status "câmera online" do painel vem da câmera da bancada ligada; se for preciso forçá-lo no banco, o print leva o mesmo selo de dados de demonstração. |
+| Q25 | Os prints de pagamento (Pix/cartão e e-mail de "reserva paga") saem do **sandbox do Asaas**, com a chave de teste que o Thiago coloca no `.env` local do app (o Claude não digita chaves). Sem a chave, os outros prints saem e esses dois esperam; **não** são trocados pelo fluxo "pagar na arena". |
 
 ## 5. A página, seção por seção
 
@@ -175,6 +177,18 @@ os últimos ~30 s. Sem nomes de fabricante de câmera nem detalhe de engenharia 
 
 **Portões para publicar a página:** texto aprovado; pagamento ligado em
 produção (Q21); entrega 4 no ar (7 dias e "Compartilhar"); arena "Teste" suspensa (Q17).
+
+**Como a página espera os portões (decisão do Claude, para o Thiago conferir):**
+a página entra em `homologacao` e na `main` atrás de uma chave em `siteConfig`
+(`paginaReplay`, desligada). Desligada, `/replay` responde 404, fica fora do
+`sitemap.xml` e os links da landing (Q19) continuam como estão. Ligar a chave
+é o "ir ao ar": `/replay` passa a existir e os três links da landing passam a
+levar a ela, juntos. Assim nada fica parado num branch esperando os portões
+de fora, e a prévia da Vercel mostra a página com a chave ligada só no PR.
+
+**Detalhe da entrega 4:** a migração `0007_retencao_3_dias.sql` travou a
+retenção com `check (dias_retencao between 1 and 3)` e default 3; a migração
+nova troca o check (1 a 7), o default (7) e atualiza as arenas existentes para 7.
 
 ## 9. Restrições
 
