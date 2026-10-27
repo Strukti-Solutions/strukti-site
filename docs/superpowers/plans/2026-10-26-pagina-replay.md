@@ -94,6 +94,8 @@ Pode rodar em paralelo com a aprovação do texto (B1). Trabalhar num clone comp
 
 ## Parte B — página `/replay` (este repo, worktree `C:\Dev\negocio-pagina-replay`)
 
+> **Decisão de 27/10/2026 (Thiago):** o texto da B1 está aprovado, e a página é construída **antes** dos prints. Ordem: B4 → B6 → B7 → B8; a B5 (prints) vem quando houver câmera, R2 e o sandbox do Asaas, e a B9 depois dela. Enquanto um print não existe, `TelaPrint` mostra um quadro de "print pendente" (ver B4 e B6). A página não vai ao ar com quadro pendente: é o portão 5 de `docs/landing-copy.md` §10.13, garantido por teste (B4).
+
 ### Tarefa B1: texto da página (portão de aprovação)
 
 **Files:** Modify: `docs/landing-copy.md` — seção nova `## 10. Página do replay (/replay)` antes de `## Pendências`, e uma linha no histórico de versões.
@@ -135,12 +137,13 @@ Pode rodar em paralelo com a aprovação do texto (B1). Trabalhar num clone comp
 
 **Files:** Create: `src/content/replay.ts`, `src/content/replay.test.ts`.
 
-**Interfaces:** `export const replayContent` com a forma das chaves de B1 (`as const`), mais `replayContent.appUrl = "https://camera-replay.vercel.app"` e `replayContent.selos = { ilustracao: landingContent.produtos.replay.illustrationBadge, demonstracao: "Telas reais do sistema, com dados de demonstração" }`. Tipo `PassoDia = { id: "reserva" | "agenda" | "jogo" | "botao" | "lance" | "painel"; titulo: string; texto: string; tela: TelaPrint | "botao" | null }`.
+**Interfaces:** `export const replayContent` com a forma das chaves de B1 (`as const`), mais `replayContent.appUrl = "https://camera-replay.vercel.app"` e `replayContent.selos = { ilustracao: landingContent.produtos.replay.illustrationBadge, demonstracao: "Telas reais do sistema, com dados de demonstração" }`. Tipo `PassoDia = { id: "reserva" | "agenda" | "jogo" | "botao" | "lance" | "painel"; titulo: string; texto: string; tela: TelaPrintNome | "botao" | null }`. `type TelaPrintNome = "busca" | "arena" | "pagamento" | "minhas-reservas-lance" | "painel-agenda" | "painel-horarios" | "painel-camera-lances" | "folha-qr"`. `export const PRINTS_PRONTOS: readonly TelaPrintNome[] = []` (a B5 acrescenta cada print tirado). As chaves recriadas (nota para o Dev no começo de §10): `produtos.replay.cta` e `whatsappMessages.replay` voltam a `landingContent` com o texto aprovado.
 
 - [ ] **Step 1: Testes que falham:**
   - O texto de `replayContent` é igual ao aprovado em `docs/landing-copy.md` §10 (mesmo padrão de `src/content/landing.test.ts`, que confere a landing contra o documento).
   - Guarda (Review Focus 5): o JSON de `replayContent` não contém `R$`, `%`, `4G`, `sem internet` (sem diferenciar maiúsculas).
   - `diaNaArena.passos` tem os 6 ids na ordem da spec §5.4.
+  - Portão dos prints: cada nome em `PRINTS_PRONTOS` tem `public/replay/telas/<nome>.avif` e `.png`; e, com `siteConfig.paginaReplay` true (o "ir ao ar"), `PRINTS_PRONTOS` tem os 8 nomes.
 - [ ] **Step 2:** FAIL. **Step 3:** transcrever o texto aprovado. **Step 4:** PASS. **Step 5: Commit** `feat(replay): conteúdo da página, igual ao texto aprovado`.
 
 ### Tarefa B5: prints da arena de demonstração (depois da Parte A)
@@ -162,7 +165,7 @@ Prints (nomes fixos, usados por `TelaPrint` em B4): `busca` (celular 390×844), 
 ### Tarefa B6: seções da página
 
 **Files:**
-- Create: `src/components/replay/` — `Topo.tsx` (vídeo via o `ReplayVideo` existente de `src/components/sections/ReplayVideo.tsx`, com o selo de ilustração), `JeitoDeHoje.tsx`, `Pacote.tsx`, `Vantagens.tsx`, `Tecnologia.tsx` (detalhes em `<details>`), `Piloto.tsx`, `Duvidas.tsx` (reaproveitar o padrão de `src/components/sections/Faq.tsx`), `Chamada.tsx` (WhatsApp com `siteConfig.whatsapp.linkWithMessage(whatsappMessages.replay)` + `<Contato />` com o interesse `replay` já marcado + link discreto para `replayContent.appUrl`), `TelaPrint.tsx` (`<picture>` AVIF/PNG, moldura celular/computador, selo de demonstração); `src/components/replay/replay.test.tsx`
+- Create: `src/components/replay/` — `Topo.tsx` (vídeo via o `ReplayVideo` existente de `src/components/sections/ReplayVideo.tsx`, com o selo de ilustração), `JeitoDeHoje.tsx`, `Pacote.tsx`, `Vantagens.tsx`, `Tecnologia.tsx` (detalhes em `<details>`), `Piloto.tsx`, `Duvidas.tsx` (reaproveitar o padrão de `src/components/sections/Faq.tsx`), `Chamada.tsx` (WhatsApp com `siteConfig.whatsapp.linkWithMessage(whatsappMessages.replay)` + `<Contato />` com o interesse `replay` já marcado + link discreto para `replayContent.appUrl`), `TelaPrint.tsx` (`<picture>` AVIF/PNG, moldura celular/computador, selo de demonstração; para um nome fora de `PRINTS_PRONTOS`, a mesma moldura e o mesmo tamanho com um quadro de "Print pendente" e o alternativo do print em texto, sem `<img>` quebrada); `src/components/replay/replay.test.tsx`
 - Modify: `src/app/replay/page.tsx` (monta as seções na ordem da spec §5, com `TopBar` e `Rodape`; os links da barra apontam para `/#…`; `metadata` próprio com `description` e um `openGraph` completo — `url: REPLAY_PATH`, `siteName`, `locale`, `type`, `title`, `description` —, porque o Next troca o `openGraph` do layout inteiro em vez de mesclar e, sem isso, o link compartilhado mostra o texto e o `og:url` da home), `src/app/globals.css` (bloco `/* Página do replay */`)
 
 **Interfaces:** Consumes: `replayContent` (B4), prints (B5). Cada seção: `export function <Nome>(): JSX.Element` sem props (lê `replayContent`). `TelaPrint({ nome, moldura }: { nome: TelaPrintNome; moldura: "celular" | "computador" })`.
