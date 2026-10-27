@@ -23,7 +23,13 @@ const LADO: Record<PassoDia["id"], LadoDoPasso> = {
   painel: "dono",
 };
 
-/** A moldura de cada print (§10.11): o celular nas telas do jogador; o computador no painel e na folha. */
+/**
+ * A moldura de cada print (§10.11): o celular nas telas do jogador; o
+ * computador no painel e na folha. O `painel-agenda` é "computador e
+ * celular" na §10.11; o print dele está pendente (Q25), e a variante de
+ * celular (no celular em pé e na coluna única parada) entra com ele, quando
+ * a B5 refizer a agenda (pendência registrada no plano, Tarefa B5).
+ */
 const MOLDURA: Record<TelaPrintNome, MolduraTela> = {
   busca: "celular",
   arena: "celular",
@@ -81,7 +87,7 @@ export function DiaNaArena() {
   const { titulo, intro, passos } = replayContent.diaNaArena;
 
   return (
-    <section id="dia-na-arena" className="section surface-space replay-dia-secao" aria-labelledby="dia-titulo">
+    <section id="dia-na-arena" className="section surface-space" aria-labelledby="dia-titulo">
       <div className="container">
         <Reveal className="section-head">
           <h2 id="dia-titulo" className="section-title">
@@ -94,16 +100,21 @@ export function DiaNaArena() {
           passos={passos.map((passo) => ({
             id: passo.id,
             lado: LADO[passo.id],
+            tituloId: `dia-passo-${passo.id}`,
             texto: (
               <>
-                <h3 className="block-title">{passo.titulo}</h3>
+                <h3 id={`dia-passo-${passo.id}`} className="block-title">
+                  {passo.titulo}
+                </h3>
                 <p className="body-muted">{passo.texto}</p>
               </>
             ),
             tela: <TelaDoPasso tela={passo.tela} />,
             render: passo.tela === "botao",
+            // O pôster é o AVIF de 800 px que a <picture> do render já baixou
+            // (o mesmo quadro 0): sem um JPG a mais só para o pôster.
             loop:
-              passo.tela === "botao" && LOOP_BOTAO ? { ...LOOP_BOTAO, poster: `${ARTE_BOTAO}.jpg` } : undefined,
+              passo.tela === "botao" && LOOP_BOTAO ? { ...LOOP_BOTAO, poster: `${ARTE_BOTAO}.avif` } : undefined,
           }))}
         />
       </div>

@@ -1,6 +1,14 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useCanAnimate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -13,8 +21,10 @@ export type LadoDoPasso = "jogador" | "dono";
 export interface PassoDoPalco {
   id: string;
   lado: LadoDoPasso;
-  /** O título (h3) e o texto do passo. */
+  /** O título (h3, com o id `tituloId`) e o texto do passo. */
   texto: ReactNode;
+  /** O id do título do passo, que dá nome à tela dele (ver `DiaNaArenaPalco`). */
+  tituloId: string;
   /** O print do passo ou o render do botão. */
   tela: ReactNode;
   /** A tela é o render do botão, que cobre o palco inteiro (não um print na moldura). */
@@ -49,12 +59,42 @@ export const CONSULTA_EM_PILHA = "(max-width: 1023.98px) and (min-height: 600px)
 /**
  * A linha de leitura (o ponto da janela em que um passo vira o ativo), para
  * o `offset` do `useScroll`: no meio da janela lado a lado (o palco fica
- * centrado); em pilha, no meio da faixa de leitura embaixo do palco (~80% da
- * altura; ver --dia-palco-h em globals.css).
+ * centrado); em pilha, no meio da faixa de leitura embaixo do palco, medida
+ * no navegador (`useLinhaEmPilha`); antes da medida, ~80% da altura.
  */
 const LINHA_DE_LEITURA = { lado: "50%", pilha: "80%" } as const;
 
 type Modo = "parado" | keyof typeof LINHA_DE_LEITURA;
+type Linha = `${number}%` | `${number}px`;
+
+/**
+ * Em pilha, a linha de leitura no meio da faixa entre o pé do palco preso
+ * (o `top` dele mais a altura) e o pé da janela, em px. A altura do palco
+ * depende da janela (--dia-palco-h, globals.css), e uma porcentagem fixa
+ * erra o meio da faixa de um celular para outro: a 80%, o título do passo
+ * ficava sob o palco a 390 × 844 e o fim do texto, sob o botão do WhatsApp
+ * a 360 × 640. No meio da faixa, quando o passo está no meio da vez dele, o
+ * texto todo fica à vista entre o palco e o botão (a faixa tem altura para
+ * isso: globals.css, `.replay-dia--pilha`). Mede de novo a cada resize (girar
+ * o celular, a barra do navegador que some ou volta).
+ */
+function useLinhaEmPilha(palco: RefObject<HTMLElement | null>, ativa: boolean): Linha {
+  const [linha, setLinha] = useState<Linha>(LINHA_DE_LEITURA.pilha);
+
+  useEffect(() => {
+    const elemento = palco.current;
+    if (!ativa || !elemento) return;
+    const medir = () => {
+      const pe = parseFloat(window.getComputedStyle(elemento).top) + elemento.offsetHeight;
+      if (Number.isFinite(pe) && pe > 0) setLinha(`${Math.round((window.innerHeight + pe) / 2)}px`);
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [palco, ativa]);
+
+  return linha;
+}
 
 function assinar(consulta: string) {
   return (avisar: () => void) => {
@@ -74,6 +114,171 @@ const lerLado = ler(CONSULTA_LADO_A_LADO);
 const assinarPilha = assinar(CONSULTA_EM_PILHA);
 const lerPilha = ler(CONSULTA_EM_PILHA);
 const noServidor = () => false;
+
+/** O alvo da âncora da URL (`/replay#vantagens`) vem depois do palco. */
+function ancoraDepoisDe(elemento: Element): boolean {
+  let id: string;
+  try {
+    id = decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return false;
+  }
+  const alvo = id ? document.getElementById(id) : null;
+  return (
+    alvo !== null &&
+    !elemento.contains(alvo) &&
+    Boolean(elemento.compareDocumentPosition(alvo) & Node.DOCUMENT_POSITION_FOLLOWING)
+  );
+}
+
+/** A navegação é das em que o navegador repõe a rolagem (recarregar, voltar ou avançar no histórico). */
+function navegacaoQueRepoe(): boolean {
+  const [navegacao] = (performance.getEntriesByType?.("navigation") ?? []) as PerformanceNavigationTiming[];
+  return navegacao?.type === "reload" || navegacao?.type === "back_forward";
+}
+
+/** A rolagem e o modo ao sair da página (sessionStorage, só nesta aba). */
+interface RolagemSalva {
+  caminho: string;
+  y: number;
+  modo: Modo;
+}
+
+export const CHAVE_ROLAGEM = "strukti:replay-dia:rolagem";
+
+function salvarRolagem(modo: Modo) {
+  try {
+    const salva: RolagemSalva = { caminho: window.location.pathname, y: window.scrollY, modo };
+    window.sessionStorage.setItem(CHAVE_ROLAGEM, JSON.stringify(salva));
+  } catch {
+    // Sem armazenamento (janela anônima, bloqueado): o recarregamento segue a regra da janela.
+  }
+}
+
+/** A rolagem guardada ao sair desta página no modo preso (lida uma vez: sai do armazenamento). */
+function lerRolagemSalva(): RolagemSalva | null {
+  try {
+    const bruto = window.sessionStorage.getItem(CHAVE_ROLAGEM);
+    window.sessionStorage.removeItem(CHAVE_ROLAGEM);
+    const salva = bruto ? (JSON.parse(bruto) as Partial<RolagemSalva>) : null;
+    const preso = salva?.modo === "lado" || salva?.modo === "pilha";
+    return preso && salva.caminho === window.location.pathname && typeof salva.y === "number"
+      ? (salva as RolagemSalva)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const GESTOS_DE_ROLAGEM = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+
+/**
+ * Se o modo preso já pode entrar. Trocar de modo muda a altura da seção em
+ * centenas de px (a versão presa tem um trecho de rolagem por passo; a
+ * parada, a altura do conteúdo). Com a seção à vista ou acima da janela, a
+ * troca na hidratação desloca o que está na tela, e o scroll anchoring não
+ * corrige: quem chega por uma âncora (/replay#vantagens, uma dúvida) caía
+ * até 1160 px fora do lugar, porque a rolagem suave até ela foi calculada no
+ * layout parado.
+ *
+ * Por isso o modo preso só entra com a seção inteira abaixo da janela (a
+ * troca só mexe no que vem depois, fora da tela). Fora disso, ela fica
+ * parada (a versão parada é completa) até sair da janela por baixo. Com uma
+ * âncora para depois dela, espera a rolagem até a âncora passar pela seção.
+ *
+ * Recarregar (ou voltar no histórico) é o outro caso: a pessoa estava no
+ * modo preso, e o HTML do servidor vem parado. O navegador repõe a rolagem
+ * do jeito dele (no Chrome, medido em 27/10/2026, às vezes pelo y e às
+ * vezes por um elemento de referência), e nenhuma regra fixa acerta sempre.
+ * Por isso, ao sair, a página guarda o y e o modo (`pagehide`); ao voltar
+ * com o mesmo modo, ela volta direto ao modo preso, o layout de antes, e, no
+ * `load` (quando o navegador termina de repor), ao y de antes, se a pessoa
+ * ainda não rolou. Sem isso (outro modo, sem armazenamento), espera o `load`
+ * e segue a regra da janela.
+ *
+ * Liberado, fica liberado: as trocas de depois (girar o celular,
+ * redimensionar, ligar ou desligar o movimento reduzido) já mudam o layout
+ * da página toda.
+ */
+function useModoPresoLiberado(raiz: RefObject<HTMLElement | null>, pedido: Modo): boolean {
+  const [liberado, setLiberado] = useState(false);
+  const salva = useRef<RolagemSalva | null | undefined>(undefined);
+  const yParaRepor = useRef<number | null>(null);
+
+  const modo = liberado ? pedido : "parado";
+  useEffect(() => {
+    const sair = () => salvarRolagem(modo);
+    window.addEventListener("pagehide", sair);
+    return () => window.removeEventListener("pagehide", sair);
+  }, [modo]);
+
+  useEffect(() => {
+    const elemento = raiz.current;
+    if (pedido === "parado" || liberado || !elemento) return;
+
+    if (salva.current === undefined) salva.current = navegacaoQueRepoe() ? lerRolagemSalva() : null;
+    if (salva.current?.modo === pedido) {
+      yParaRepor.current = salva.current.y;
+      salva.current = null;
+      setLiberado(true);
+      return;
+    }
+
+    let esperarAAncora = ancoraDepoisDe(elemento);
+    const conferir = () => {
+      const abaixoDaJanela = elemento.getBoundingClientRect().top >= window.innerHeight;
+      if (esperarAAncora) {
+        // A rolagem até a âncora ainda não passou pela seção.
+        if (!abaixoDaJanela) esperarAAncora = false;
+        return;
+      }
+      if (abaixoDaJanela) setLiberado(true);
+    };
+    const comecar = () => {
+      conferir();
+      window.addEventListener("scroll", conferir, { passive: true });
+      window.addEventListener("resize", conferir);
+    };
+
+    if (navegacaoQueRepoe() && document.readyState !== "complete") {
+      window.addEventListener("load", comecar, { once: true });
+    } else {
+      comecar();
+    }
+
+    return () => {
+      window.removeEventListener("load", comecar);
+      window.removeEventListener("scroll", conferir);
+      window.removeEventListener("resize", conferir);
+    };
+  }, [raiz, pedido, liberado]);
+
+  useEffect(() => {
+    const y = yParaRepor.current;
+    if (!liberado || y === null) return;
+    yParaRepor.current = null;
+
+    let rolou = false;
+    const marcar = () => {
+      rolou = true;
+    };
+    const largar = () => {
+      for (const gesto of GESTOS_DE_ROLAGEM) window.removeEventListener(gesto, marcar);
+      window.removeEventListener("load", repor);
+    };
+    const repor = () => {
+      largar();
+      if (!rolou && Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+    };
+
+    for (const gesto of GESTOS_DE_ROLAGEM) window.addEventListener(gesto, marcar, { passive: true });
+    if (document.readyState === "complete") repor();
+    else window.addEventListener("load", repor, { once: true });
+    return largar;
+  }, [liberado]);
+
+  return liberado;
+}
 
 /**
  * Onde cada passo e cada tela ficam na versão parada (as duas colunas do
@@ -150,7 +355,15 @@ function Marca({
  * Parado (no servidor, sem JavaScript, com movimento reduzido ou sem altura),
  * a mesma árvore (ADR-004) mostra os 6 passos e as 6 telas de uma vez, cada
  * tela no seu palco ao lado do texto (computador) ou logo acima dele
- * (celular), sem trecho preso: só a classe muda.
+ * (celular), sem trecho preso: só a classe muda. O modo preso só entra com a
+ * seção abaixo da janela (`useModoPresoLiberado`): a troca não desloca quem
+ * chega por uma âncora ou recarrega no meio da página.
+ *
+ * Na árvore, os 6 textos vêm antes das 6 telas (a lista, depois o palco
+ * único do modo preso; mudar a ordem quebraria o palco). Na versão parada,
+ * cada tela aparece junto do passo dela, mas o leitor de tela ouve os
+ * textos e depois as telas; por isso cada tela é um grupo com o nome do
+ * título do passo (`aria-labelledby`), e quem a ouve sabe de qual passo ela é.
  *
  * O indicador (os 6 passos em dois trilhos, o do jogador e o do dono, com o
  * lado ativo aceso) e a luz do palco, que anda para o lado de quem age, são
@@ -160,11 +373,16 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
   const animar = useCanAnimate();
   const ladoALado = useSyncExternalStore(assinarLado, lerLado, noServidor);
   const emPilha = useSyncExternalStore(assinarPilha, lerPilha, noServidor);
-  const modo: Modo = !animar ? "parado" : ladoALado ? "lado" : emPilha ? "pilha" : "parado";
+  const raiz = useRef<HTMLDivElement>(null);
+  const pedido: Modo = !animar ? "parado" : ladoALado ? "lado" : emPilha ? "pilha" : "parado";
+  const liberado = useModoPresoLiberado(raiz, pedido);
+  const modo: Modo = liberado ? pedido : "parado";
   const preso = modo !== "parado";
 
   const lista = useRef<HTMLOListElement>(null);
-  const linha = LINHA_DE_LEITURA[modo === "pilha" ? "pilha" : "lado"];
+  const palco = useRef<HTMLDivElement>(null);
+  const linhaEmPilha = useLinhaEmPilha(palco, modo === "pilha");
+  const linha = modo === "pilha" ? linhaEmPilha : LINHA_DE_LEITURA.lado;
   const { scrollYProgress } = useScroll({ target: lista, offset: [`start ${linha}`, `end ${linha}`] });
 
   const [ativo, setAtivo] = useState(0);
@@ -181,6 +399,7 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
 
   return (
     <div
+      ref={raiz}
       className={cn(
         "replay-dia",
         preso && "replay-dia--preso",
@@ -208,13 +427,15 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
         ))}
       </ol>
 
-      <div className="replay-dia__palco">
+      <div ref={palco} className="replay-dia__palco">
         <div className="palco replay-dia__vitrine" data-lado={ladoAtivo}>
           <span className="palco__luz replay-dia__luz" aria-hidden="true" />
           {passos.map((passo, i) => (
             <div
               key={passo.id}
               className={cn("palco replay-dia__tela", passo.render && "replay-dia__tela--render")}
+              role="group"
+              aria-labelledby={passo.tituloId}
               data-lado={passo.lado}
               data-estado={preso ? estado(i) : undefined}
               style={linhas(i, "tela")}

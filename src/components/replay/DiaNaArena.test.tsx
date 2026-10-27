@@ -1,14 +1,14 @@
-import { act } from "react";
+import { act, Profiler } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
-import type { MotionValue } from "motion/react";
+import type { MotionValue, UseScrollOptions } from "motion/react";
 import { replayContent } from "@/content/replay";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { DiaNaArena } from "./DiaNaArena";
-import { CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo } from "./DiaNaArenaPalco";
+import { CHAVE_ROLAGEM, CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo } from "./DiaNaArenaPalco";
 
 /*
  * "Um dia na arena" guiado pela rolagem (plano 2026-10-26, Tarefa B7; spec
@@ -17,22 +17,46 @@ import { CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo } from "./DiaNaAren
  */
 
 // O jsdom não tem layout (tudo mede 0): o progresso da rolagem vem na mão,
-// por um motion value que o teste muda. O resto do motion é o de verdade.
-const rolagem = vi.hoisted(() => ({ progresso: undefined as MotionValue<number> | undefined }));
+// por um motion value que o teste muda, e as opções de cada chamada do
+// useScroll ficam guardadas. O resto do motion é o de verdade.
+const rolagem = vi.hoisted(() => ({
+  progresso: undefined as MotionValue<number> | undefined,
+  opcoes: [] as UseScrollOptions[],
+}));
 vi.mock("motion/react", async (importOriginal) => {
   const real = await importOriginal<typeof import("motion/react")>();
   const progresso = real.motionValue(0);
   rolagem.progresso = progresso;
   return {
     ...real,
-    useScroll: () => ({
-      scrollX: real.motionValue(0),
-      scrollY: real.motionValue(0),
-      scrollXProgress: real.motionValue(0),
-      scrollYProgress: progresso,
-    }),
+    useScroll: (opcoes: UseScrollOptions = {}) => {
+      rolagem.opcoes.push(opcoes);
+      return {
+        scrollX: real.motionValue(0),
+        scrollY: real.motionValue(0),
+        scrollXProgress: real.motionValue(0),
+        scrollYProgress: progresso,
+      };
+    },
   };
 });
+
+// Onde a sequência está em relação à janela (o topo dela, em px; a janela
+// do jsdom tem 768 px). O modo preso só entra com ela inteira abaixo da
+// janela; por padrão, ela está lá (quem abre a página no topo).
+const ABAIXO_DA_JANELA = 2000;
+const posicao = { topo: ABAIXO_DA_JANELA };
+function caixa(topo: number): DOMRect {
+  return { x: 0, y: topo, top: topo, left: 0, right: 0, bottom: topo, width: 0, height: 0, toJSON: () => ({}) };
+}
+
+/** Põe a sequência em `topo` e avisa como a rolagem do navegador avisaria. */
+function moverSecaoPara(topo: number) {
+  posicao.topo = topo;
+  act(() => {
+    window.dispatchEvent(new Event("scroll"));
+  });
+}
 
 const { titulo, intro, passos } = replayContent.diaNaArena;
 
@@ -86,6 +110,11 @@ let play: MockInstance<HTMLMediaElement["play"]>;
 beforeEach(() => {
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  posicao.topo = ABAIXO_DA_JANELA;
+  const real = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("replay-dia") ? caixa(posicao.topo) : real.call(this);
+  });
 });
 
 afterEach(() => {
@@ -93,6 +122,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   rolagem.progresso!.set(0);
+  rolagem.opcoes.length = 0;
 });
 
 describe("passoAtivo", () => {
@@ -220,6 +250,234 @@ describe("Um dia na arena", () => {
     const dia = container.querySelector(".replay-dia")!;
     expect(dia.classList.contains("replay-dia--preso")).toBe(true);
     expect(dia.classList.contains("replay-dia--pilha")).toBe(true);
+  });
+
+  describe("a troca de modo não desloca quem já está na seção ou abaixo dela", () => {
+    const preso = (container: HTMLElement) => container.querySelector(".replay-dia--preso") !== null;
+
+    it("com a seção à vista ao montar (recarregou no meio), fica parada; prende quando ela sai da janela por baixo", () => {
+      stubMatchMedia({ lado: true });
+      posicao.topo = 100;
+      const { container } = render(<DiaNaArena />);
+
+      expect(preso(container)).toBe(false);
+      moverSecaoPara(-400);
+      expect(preso(container)).toBe(false);
+      moverSecaoPara(ABAIXO_DA_JANELA);
+      expect(preso(container)).toBe(true);
+    });
+
+    it("com a seção acima da janela (quem chega abaixo dela), fica parada enquanto ela não passar para baixo", () => {
+      stubMatchMedia({ pilha: true });
+      posicao.topo = -3000;
+      const { container } = render(<DiaNaArena />);
+
+      expect(preso(container)).toBe(false);
+      moverSecaoPara(-2500);
+      expect(preso(container)).toBe(false);
+    });
+
+    it("com uma âncora para depois dela (/replay#vantagens), espera a rolagem até a âncora passar pela seção", () => {
+      stubMatchMedia({ lado: true });
+      const raiz = document.body.appendChild(document.createElement("div"));
+      const alvo = document.body.appendChild(document.createElement("section"));
+      alvo.id = "vantagens";
+      window.history.replaceState(null, "", "#vantagens");
+
+      try {
+        const { container } = render(<DiaNaArena />, { container: raiz });
+        // Ao montar, a rolagem suave até a âncora ainda não saiu do topo.
+        expect(preso(container)).toBe(false);
+        moverSecaoPara(1500);
+        expect(preso(container)).toBe(false);
+        // Passou pela seção e chegou à âncora: a seção fica parada.
+        moverSecaoPara(-2000);
+        expect(preso(container)).toBe(false);
+        // A pessoa volta para cima da seção: aí ela prende, fora da tela.
+        moverSecaoPara(ABAIXO_DA_JANELA);
+        expect(preso(container)).toBe(true);
+      } finally {
+        window.history.replaceState(null, "", window.location.pathname);
+        alvo.remove();
+      }
+    });
+
+    it("uma âncora para antes da seção (ou para ela mesma) não segura o modo preso", () => {
+      stubMatchMedia({ lado: true });
+      const antes = document.body.appendChild(document.createElement("section"));
+      antes.id = "pacote";
+      const raiz = document.body.appendChild(document.createElement("div"));
+      window.history.replaceState(null, "", "#pacote");
+
+      try {
+        const { container } = render(<DiaNaArena />, { container: raiz });
+        expect(preso(container)).toBe(true);
+      } finally {
+        window.history.replaceState(null, "", window.location.pathname);
+        antes.remove();
+      }
+    });
+
+    describe("recarregar", () => {
+      let scrollTo: MockInstance<(opcoes?: ScrollToOptions) => void>;
+      beforeEach(() => {
+        vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+          { type: "reload" } as unknown as PerformanceNavigationTiming,
+        ]);
+        Object.defineProperty(document, "readyState", { value: "interactive", configurable: true });
+        scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {}) as unknown as typeof scrollTo;
+      });
+      afterEach(() => {
+        delete (document as { readyState?: DocumentReadyState }).readyState;
+        window.sessionStorage.clear();
+      });
+
+      const carregar = () =>
+        act(() => {
+          window.dispatchEvent(new Event("load"));
+        });
+      const salvar = (salva: object) =>
+        window.sessionStorage.setItem(CHAVE_ROLAGEM, JSON.stringify({ caminho: window.location.pathname, ...salva }));
+
+      it("sem a rolagem guardada, espera o load (quando o navegador repõe a posição) para decidir", () => {
+        stubMatchMedia({ lado: true });
+        const { container } = render(<DiaNaArena />);
+        expect(preso(container)).toBe(false);
+
+        // A posição reposta deixa a seção à vista: fica parada.
+        posicao.topo = 300;
+        carregar();
+        expect(preso(container)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+        moverSecaoPara(ABAIXO_DA_JANELA);
+        expect(preso(container)).toBe(true);
+      });
+
+      it("quem saiu no modo preso volta a ele já na hidratação e, no load, ao mesmo y", () => {
+        stubMatchMedia({ lado: true });
+        salvar({ y: 7136, modo: "lado" });
+        // O navegador repôs a rolagem no layout parado: a seção ficou acima da janela.
+        posicao.topo = -3000;
+        const { container } = render(<DiaNaArena />);
+        expect(preso(container)).toBe(true);
+        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
+
+        carregar();
+        expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 7136, behavior: "instant" });
+      });
+
+      it("se a pessoa rolou antes do load, não volta ao y guardado", () => {
+        stubMatchMedia({ pilha: true });
+        salvar({ y: 6135, modo: "pilha" });
+        const { container } = render(<DiaNaArena />);
+        expect(preso(container)).toBe(true);
+
+        act(() => {
+          window.dispatchEvent(new Event("touchstart"));
+        });
+        carregar();
+        expect(scrollTo).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["outro modo (girou o celular)", { y: 5000, modo: "pilha" }],
+        ["parado", { y: 5000, modo: "parado" }],
+        ["outra página", { y: 5000, modo: "lado", caminho: "/outra" }],
+      ])("com a rolagem guardada de %s, segue a regra da janela", (_caso, salva) => {
+        stubMatchMedia({ lado: true });
+        salvar(salva);
+        posicao.topo = -3000;
+        const { container } = render(<DiaNaArena />);
+
+        carregar();
+        expect(preso(container)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+      });
+    });
+
+    it("ao sair da página (pagehide), guarda a rolagem e o modo", () => {
+      stubMatchMedia({ pilha: true });
+      render(<DiaNaArena />);
+      vi.spyOn(window, "scrollY", "get").mockReturnValue(4321);
+
+      act(() => {
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      try {
+        expect(JSON.parse(window.sessionStorage.getItem(CHAVE_ROLAGEM) ?? "null")).toEqual({
+          caminho: window.location.pathname,
+          y: 4321,
+          modo: "pilha",
+        });
+      } finally {
+        window.sessionStorage.clear();
+      }
+    });
+  });
+
+  it("cada tela é um grupo com o nome do título do passo dela (na versão parada, o leitor de tela ouve as telas depois dos textos)", () => {
+    render(<DiaNaArena />);
+
+    expect(screen.getAllByRole("group")).toHaveLength(6);
+    passos.forEach((passo) => {
+      expect(screen.getByRole("group", { name: passo.titulo })).toBeTruthy();
+    });
+  });
+
+  it.each([
+    ["lado a lado", { lado: true }, ["start 50%", "end 50%"]],
+    ["em pilha (antes de medir o palco)", { pilha: true }, ["start 80%", "end 80%"]],
+  ] as const)(
+    "%s: o progresso é o da lista dos passos, com a linha de leitura do modo",
+    (_modo, consultas, offset) => {
+      stubMatchMedia(consultas);
+      render(<DiaNaArena />);
+
+      const ultima = rolagem.opcoes.at(-1);
+      expect(ultima?.target?.current).toBe(screen.getByRole("list"));
+      expect(ultima?.offset).toEqual(offset);
+    },
+  );
+
+  it("em pilha, a linha de leitura vai para o meio da faixa embaixo do palco preso, medida, e acompanha o resize", () => {
+    stubMatchMedia({ pilha: true });
+    const real = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((elemento, pseudo) =>
+      (elemento as HTMLElement).classList.contains("replay-dia__palco")
+        ? ({ top: "59px" } as CSSStyleDeclaration)
+        : real(elemento, pseudo),
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("replay-dia__palco") ? 333 : 0;
+    });
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(664);
+    render(<DiaNaArena />);
+
+    // O pé do palco a 59 + 333 = 392 px; a faixa vai até 664: o meio, 528.
+    expect(rolagem.opcoes.at(-1)?.offset).toEqual(["start 528px", "end 528px"]);
+
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(744);
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(rolagem.opcoes.at(-1)?.offset).toEqual(["start 568px", "end 568px"]);
+  });
+
+  it("o estado só muda na troca de passo: rolar dentro do passo não renderiza de novo", () => {
+    stubMatchMedia({ lado: true });
+    let commits = 0;
+    render(
+      <Profiler id="dia" onRender={() => commits++}>
+        <DiaNaArena />
+      </Profiler>,
+    );
+    const depoisDeMontar = commits;
+
+    for (const progresso of [0.01, 0.05, 0.1, 0.15]) rolarPara(progresso);
+    expect(commits).toBe(depoisDeMontar);
+
+    rolarPara(0.2);
+    expect(commits).toBe(depoisDeMontar + 1);
   });
 
   it("a rolagem troca o passo ativo (tela, texto e o lado à vista), um passo por trecho, nos dois sentidos", () => {
