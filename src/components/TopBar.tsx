@@ -33,8 +33,23 @@ export const TOPBAR_WIDE_QUERY = "(min-width: 75em)";
  * `linkReplay`: o endereço da página do replay, só quando a chave dela está
  * ligada (a home decide no servidor, com `paginaReplayAtiva()`); o item do
  * replay no menu "Produtos ▾" leva a ela em vez de `#replay`.
+ *
+ * Fora da home (a página do replay), `base` é o endereço da home ("/"): as
+ * âncoras da barra (marca, seções e produtos) viram `/#…` e levam de volta à
+ * landing (spec 2026-10-26-pagina-replay, §5). `mensagemWhatsApp` troca a
+ * mensagem pronta do botão do WhatsApp (na página do replay, a do piloto).
  */
-export function TopBar({ linkBancada, linkReplay }: { linkBancada?: LinkBancada; linkReplay?: string } = {}) {
+export function TopBar({
+  linkBancada,
+  linkReplay,
+  base = "",
+  mensagemWhatsApp = landingContent.whatsappMessages.general,
+}: {
+  linkBancada?: LinkBancada;
+  linkReplay?: string;
+  base?: string;
+  mensagemWhatsApp?: string;
+} = {}) {
   const { nav, whatsappButton, menuButton } = landingContent.header;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -147,7 +162,7 @@ export function TopBar({ linkBancada, linkReplay }: { linkBancada?: LinkBancada;
       onBlur={closeWhenFocusLeaves}
     >
       <div className="container topbar__bar">
-        <a href="#inicio" className="topbar__brand">
+        <a href={`${base}#inicio`} className="topbar__brand">
           <Image
             src="/brand/strukti-assinatura-horizontal-fundo-escuro.svg"
             alt={siteConfig.brand}
@@ -179,10 +194,11 @@ export function TopBar({ linkBancada, linkReplay }: { linkBancada?: LinkBancada;
                     ativo={activeHref === item.href}
                     aoEscolher={() => setOpen(false)}
                     linkReplay={linkReplay}
+                    base={base}
                   />
                 ) : (
                   <a
-                    href={item.href}
+                    href={`${base}${item.href}`}
                     aria-current={activeHref === item.href ? "true" : undefined}
                     onClick={() => setOpen(false)}
                   >
@@ -198,7 +214,7 @@ export function TopBar({ linkBancada, linkReplay }: { linkBancada?: LinkBancada;
               {linkBancada.label}
             </a>
           )}
-          <WhatsAppButton message={landingContent.whatsappMessages.general} compact className="topbar__whatsapp">
+          <WhatsAppButton message={mensagemWhatsApp} compact className="topbar__whatsapp">
             {whatsappButton}
           </WhatsAppButton>
         </nav>

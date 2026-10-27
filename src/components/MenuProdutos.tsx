@@ -38,15 +38,20 @@ const ROTULO = landingContent.header.nav.find((item) => item.href === "#produtos
  * `linkReplay`: o endereço da página do replay, que a home passa quando a
  * chave dela está ligada (spec 2026-10-26-pagina-replay, Q19); o item do
  * replay leva a ela em vez de `#replay`. Sem ele, nada muda.
+ *
+ * `base`: o endereço da home fora dela ("/" na página do replay), antes das
+ * âncoras (`/#produtos`, `/#slug`), para levar de volta à landing.
  */
 export function MenuProdutos({
   ativo,
   aoEscolher,
   linkReplay,
+  base = "",
 }: {
   ativo: boolean;
   aoEscolher: () => void;
   linkReplay?: string;
+  base?: string;
 }) {
   const [aberto, setAberto] = useState(false);
   const [js, setJs] = useState(false);
@@ -111,7 +116,7 @@ export function MenuProdutos({
           <span className="topbar__produtos-seta" aria-hidden="true" />
         </button>
       ) : (
-        <a href="#produtos" className="topbar__produtos" aria-current={ativo ? "true" : undefined}>
+        <a href={`${base}#produtos`} className="topbar__produtos" aria-current={ativo ? "true" : undefined}>
           {ROTULO}
         </a>
       )}
@@ -127,7 +132,7 @@ export function MenuProdutos({
               <ul aria-labelledby={rotuloId} className="topbar__produtos-lista">
                 {grupo.itens.map((item) => (
                   <li key={item.slug}>
-                    <a href={item.slug === "replay" && linkReplay ? linkReplay : `#${item.slug}`} onClick={escolher}>
+                    <a href={item.slug === "replay" && linkReplay ? linkReplay : `${base}#${item.slug}`} onClick={escolher}>
                       {item.nome}
                     </a>
                   </li>

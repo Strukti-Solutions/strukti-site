@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { siteConfig } from "@/config/site";
+import { landingContent } from "@/content/landing";
 import { FloatingWhatsApp } from "./FloatingWhatsApp";
 
 // A barra fica num layout persistente: a troca de rota client-side nunca
@@ -145,5 +147,20 @@ describe("FloatingWhatsApp", () => {
 
     await waitFor(() => expect(fab.getAttribute("data-visible")).toBe("false"));
     expect(fab.hasAttribute("inert")).toBe(true);
+  });
+
+  // Spec da página do replay (2026-10-26, Q2): nela, todo WhatsApp leva a
+  // mensagem do piloto; no resto do site, a geral.
+  it("na página do replay, abre o WhatsApp com a mensagem do piloto; nas outras, com a geral", () => {
+    const { whatsappMessages } = landingContent;
+    mockPathname = "/replay";
+    const { container, rerender } = render(<FloatingWhatsApp />);
+    const fab = container.querySelector("a.fab-whatsapp")!;
+
+    expect(fab.getAttribute("href")).toBe(siteConfig.whatsapp.linkWithMessage(whatsappMessages.replay));
+
+    mockPathname = "/";
+    rerender(<FloatingWhatsApp />);
+    expect(fab.getAttribute("href")).toBe(siteConfig.whatsapp.linkWithMessage(whatsappMessages.general));
   });
 });

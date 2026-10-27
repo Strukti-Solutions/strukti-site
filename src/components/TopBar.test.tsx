@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import axe from "axe-core";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { landingContent } from "@/content/landing";
+import { siteConfig } from "@/config/site";
 import { CATALOGO, catalogoUi } from "@/content/catalogo";
 import { TOPBAR_WIDE_QUERY, TopBar } from "./TopBar";
 import { LINK_BANCADA } from "@/lib/bancada/link";
@@ -35,6 +36,28 @@ describe("TopBar", () => {
       expect(nav.contains(link)).toBe(true);
     }
     expect(screen.getByRole("link", { name: landingContent.header.whatsappButton })).toBeTruthy();
+  });
+
+  // Página do replay (spec 2026-10-26, §5): a barra leva de volta à landing,
+  // e o WhatsApp leva a mensagem do piloto.
+  it("com base '/', as âncoras viram /#… (marca, seções e produtos); mensagemWhatsApp troca a mensagem do botão", () => {
+    render(<TopBar base="/" linkReplay="/replay" mensagemWhatsApp={landingContent.whatsappMessages.replay} />);
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+
+    expect(screen.getByRole("link", { name: "Strukti Soluções" }).getAttribute("href")).toBe("/#inicio");
+    for (const item of landingContent.header.nav.filter((entry) => entry.href !== "#produtos")) {
+      expect(within(nav).getByRole("link", { name: item.label }).getAttribute("href")).toBe(`/${item.href}`);
+    }
+    expect(within(nav).getByRole("link", { name: landingContent.header.whatsappButton }).getAttribute("href")).toBe(
+      siteConfig.whatsapp.linkWithMessage(landingContent.whatsappMessages.replay),
+    );
+
+    fireEvent.click(within(nav).getByRole("button", { name: "Produtos" }));
+    for (const item of CATALOGO) {
+      expect(within(nav).getByRole("link", { name: item.nome }).getAttribute("href")).toBe(
+        item.slug === "replay" ? "/replay" : `/#${item.slug}`,
+      );
+    }
   });
 
   it("sem a bancada ligada, não mostra o botão da aba de testes", () => {
