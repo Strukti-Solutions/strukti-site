@@ -9,6 +9,7 @@ import { Rodape } from "@/components/sections/Rodape";
 import { Topo } from "@/components/replay/Topo";
 import { JeitoDeHoje } from "@/components/replay/JeitoDeHoje";
 import { Pacote } from "@/components/replay/Pacote";
+import { DiaNaArena } from "@/components/replay/DiaNaArena";
 import { Vantagens } from "@/components/replay/Vantagens";
 import { Tecnologia } from "@/components/replay/Tecnologia";
 import { Piloto } from "@/components/replay/Piloto";
@@ -86,7 +87,7 @@ export default function ReplayPage() {
         <Topo />
         <JeitoDeHoje />
         <Pacote />
-        {/* 4. "Um dia na arena" (spec §5.4): a sequência guiada pela rolagem, Tarefa B7. */}
+        <DiaNaArena />
         <Vantagens />
         <Tecnologia />
         <Piloto />

@@ -5429,6 +5429,414 @@ textarea.field__input {
   object-position: 50% 26%;
 }
 
+/* ---------- Um dia na arena ---------- */
+/*
+ * A sequência guiada pela rolagem (spec §5.4 e Q8; DiaNaArenaPalco). A mesma
+ * árvore, em dois jeitos, pela classe que o componente põe:
+ *   - parado (sem .replay-dia--preso: no servidor, sem JavaScript, com
+ *     movimento reduzido ou sem altura): os 6 passos e as 6 telas de uma vez,
+ *     cada tela no seu palco, logo acima do texto (uma coluna) ou ao lado
+ *     dele (a partir de 1024 px). A lista e o palco perdem a caixa
+ *     (display: contents) e os itens entram direto na grade, na linha que o
+ *     componente dá a cada um (--dia-linha, --dia-linha-coluna).
+ *   - preso (.replay-dia--preso): um palco só, preso (sticky), com as 6 telas
+ *     uma sobre a outra e só a do passo ativo à vista; os textos correm no
+ *     fluxo, um trecho por passo, todos do mesmo tamanho (a conta do passo
+ *     ativo divide a lista em partes iguais). Lado a lado (--lado), com o
+ *     palco no meio da janela, ou em pilha (--pilha, no celular em pé), com o
+ *     palco embaixo da barra e o texto correndo por baixo dele.
+ * A rolagem é sempre a do navegador; nada é segurado.
+ */
+.replay-dia {
+  --dia-barra: calc(var(--topbar-height) + var(--topbar-joint));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.replay-dia__passos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O número (a sequência real, MASTER §10) ao lado do título e do texto. */
+.replay-dia__passo {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-content: center;
+}
+
+.replay-dia__numero {
+  color: var(--color-cyan-300);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  font-variation-settings: "SHRP" 100;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.replay-dia__texto .body-muted {
+  max-width: 46ch;
+}
+
+/* O render do botão (o quadro 0 do loop) cobre o palco, como no pacote; o
+   loop, por cima dele, no mesmo corte; o selo de ilustração por cima dos dois. */
+.replay-dia__tela--render picture,
+.replay-dia__tela--render img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.replay-dia__tela--render img,
+.replay-dia__tela--render .catalogo__loop {
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+
+.replay-dia__tela--render .selo--ilustracao {
+  z-index: 1;
+}
+
+/* O selo de demonstração no chão do palco, na largura dele (e não na do
+   print, que no celular em pé é estreita), como o de ilustração: cada tela
+   guarda embaixo o espaço de duas linhas dele (--dia-chao). */
+.replay-dia__tela {
+  --dia-chao: 3.5rem;
+}
+
+@media (min-width: 768px) {
+  .replay-dia__tela {
+    --dia-chao: 3rem;
+  }
+}
+
+.replay-dia .tela-print__selo {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-3);
+  left: var(--space-4);
+  margin: 0;
+}
+
+/* ----- Parado ----- */
+.replay-dia:not(.replay-dia--preso) .replay-dia__passos,
+.replay-dia:not(.replay-dia--preso) .replay-dia__palco,
+.replay-dia:not(.replay-dia--preso) .replay-dia__vitrine {
+  display: contents;
+}
+
+.replay-dia:not(.replay-dia--preso) .replay-dia__luz,
+.replay-dia:not(.replay-dia--preso) .replay-dia__indicador {
+  display: none;
+}
+
+/* Cada tela no seu palco (MASTER §8.13), do tamanho do print. O overflow:
+   clip corta nos cantos sem virar contêiner de rolagem (ver "A vitrine de
+   cada lado", no pacote). */
+.replay-dia:not(.replay-dia--preso) .replay-dia__tela {
+  display: grid;
+  place-items: center;
+  grid-row: var(--dia-linha-coluna);
+  margin-bottom: var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--dia-chao);
+  overflow: clip;
+}
+
+.replay-dia:not(.replay-dia--preso) .replay-dia__passo {
+  grid-row: var(--dia-linha-coluna);
+  margin-bottom: var(--space-8);
+}
+
+.replay-dia:not(.replay-dia--preso) .replay-dia__passo:last-child {
+  margin-bottom: 0;
+}
+
+/* O celular em pé cabe na altura da janela (no celular deitado, ele ficaria
+   mais alto que a tela), sem ficar menor que 8rem (zoom de 400%). */
+.replay-dia:not(.replay-dia--preso) .tela-print--celular {
+  width: min(100%, clamp(8rem, calc((100svh - var(--dia-barra) - 7rem) * 390 / 844 + 12px), 13rem));
+}
+
+.replay-dia:not(.replay-dia--preso) .tela-print--computador {
+  width: min(100%, 34rem);
+}
+
+.replay-dia:not(.replay-dia--preso) .replay-dia__tela--render {
+  aspect-ratio: 16 / 11;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .replay-dia:not(.replay-dia--preso) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-7);
+  }
+
+  .replay-dia:not(.replay-dia--preso) .replay-dia__passo {
+    grid-column: 1;
+    grid-row: var(--dia-linha);
+    margin-bottom: 0;
+  }
+
+  .replay-dia:not(.replay-dia--preso) .replay-dia__tela {
+    grid-column: 2;
+    grid-row: var(--dia-linha);
+    margin-bottom: 0;
+  }
+}
+
+/* ----- Preso ----- */
+.replay-dia--preso .replay-dia__passos {
+  display: grid;
+  grid-auto-rows: minmax(var(--dia-passo-h), 1fr);
+}
+
+/* Os passos fora da vez ficam em segundo plano, sem perder o contraste AA
+   (navy-300 e navy-200 sobre o espaço, MASTER §3.4). */
+.replay-dia--preso .replay-dia__numero,
+.replay-dia--preso .replay-dia__texto .block-title {
+  transition: color var(--duration-base) var(--ease-standard);
+}
+
+.replay-dia--preso .replay-dia__passo:not([data-estado="ativo"]) .replay-dia__numero {
+  color: var(--color-navy-300);
+}
+
+.replay-dia--preso .replay-dia__passo:not([data-estado="ativo"]) .block-title {
+  color: var(--text-muted);
+}
+
+.replay-dia--preso .replay-dia__palco {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: var(--dia-palco-h);
+}
+
+.replay-dia--preso .replay-dia__vitrine {
+  flex: 1;
+  min-height: 0;
+}
+
+/* A luz do palco anda para o lado de quem age no passo: a esquerda é do
+   jogador, a direita é do dono. */
+.replay-dia__luz {
+  inset: 0 -12%;
+  transition: transform 700ms var(--ease-out);
+}
+
+.replay-dia__vitrine[data-lado="jogador"] .replay-dia__luz {
+  transform: translateX(-8%);
+}
+
+.replay-dia__vitrine[data-lado="dono"] .replay-dia__luz {
+  transform: translateX(8%);
+}
+
+/* As 6 telas uma sobre a outra. A que sai some e desliza para o lado de onde
+   a rolagem vem (para cima ao descer, para baixo ao subir); a que entra vem
+   do outro lado, logo depois. */
+.replay-dia--preso .replay-dia__tela {
+  --dia-desloca: 1.5rem;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) var(--space-4) var(--dia-chao);
+  container-type: size;
+  border-radius: 0;
+  background: none;
+  opacity: 0;
+  transform: translate3d(0, var(--dia-desloca), 0) scale(0.97);
+  transition:
+    opacity 320ms var(--ease-standard),
+    transform 600ms var(--ease-out);
+}
+
+.replay-dia--preso .replay-dia__tela[data-estado="antes"] {
+  --dia-desloca: -1.5rem;
+}
+
+.replay-dia--preso .replay-dia__tela[data-estado="ativo"] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 120ms;
+}
+
+.replay-dia--preso .replay-dia__tela > .palco__luz {
+  display: none;
+}
+
+.replay-dia--preso .replay-dia__tela--render {
+  padding: 0;
+}
+
+/* O print cabe inteiro na tela do palco (a medida do contêiner, cqw e cqh):
+   a moldura do celular tem 6 px de borda; a do computador, 1 px e a barra
+   de 18 px. */
+.replay-dia--preso .tela-print--celular {
+  width: min(100cqw, calc((100cqh - 12px) * 390 / 844 + 12px));
+}
+
+.replay-dia--preso .tela-print--computador {
+  width: min(100cqw, calc((100cqh - 20px) * 1440 / 900 + 2px));
+}
+
+/* Em pilha (celular em pé): o palco embaixo da barra, com o fundo da seção
+   (o texto passa por baixo dele), e cada passo do tamanho da faixa de
+   leitura que sobra embaixo. A faixa tem no mínimo 16rem: num celular
+   baixo, o palco encolhe antes do texto. A linha de leitura do componente
+   (80% da janela) fica no meio dessa faixa. */
+.replay-dia--pilha {
+  --dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - 16rem));
+  --dia-passo-h: calc(100svh - var(--dia-barra) - var(--dia-palco-h));
+}
+
+.replay-dia--pilha .replay-dia__palco {
+  grid-row: 1;
+  top: var(--dia-barra);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-4);
+  background-color: var(--surface);
+}
+
+.replay-dia--pilha .replay-dia__tela {
+  padding-top: var(--space-3);
+}
+
+.replay-dia--pilha .replay-dia__passos {
+  grid-row: 2;
+}
+
+.replay-dia--pilha .replay-dia__passo {
+  padding-block: var(--space-4);
+}
+
+/* Lado a lado: o texto nas colunas da esquerda, o palco nas da direita, no
+   meio da janela; cada passo da altura do palco, para o 1º e o último
+   ficarem na altura do meio dele quando o palco prende e quando solta.
+   Embaixo do palco, uma folga; abaixo de 75em, a da faixa do botão
+   flutuante do WhatsApp (56 px + 16 px + respiro), para ele não cobrir o
+   indicador: aí o palco sobe (o `top` menor dos dois). */
+.replay-dia--lado {
+  --dia-folga: var(--space-6);
+  --dia-palco-h: min(calc(100svh - var(--dia-barra) - var(--space-5) - var(--dia-folga)), 38rem);
+  --dia-passo-h: var(--dia-palco-h);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: var(--space-8);
+}
+
+@media (max-width: 74.99em) {
+  .replay-dia--lado {
+    --dia-folga: 88px;
+  }
+}
+
+.replay-dia--lado .replay-dia__passos {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.replay-dia--lado .replay-dia__palco {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+  top: min(
+    calc(var(--dia-barra) + (100svh - var(--dia-barra) - var(--dia-palco-h)) / 2),
+    calc(100svh - var(--dia-folga) - var(--dia-palco-h))
+  );
+}
+
+/* O indicador: os 6 passos em dois trilhos, o do jogador (o celular) em
+   cima e o do dono (o painel) embaixo. A marca do passo enche com a rolagem
+   do trecho dele (o motion value do progresso, sem render); o lado de quem
+   age acende. Decorativo (aria-hidden): o texto diz o mesmo. */
+.replay-dia__indicador {
+  display: grid;
+  grid-template-columns: 1.5rem repeat(6, minmax(0, 1fr));
+  grid-template-rows: 1.125rem 1.125rem auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  color: var(--color-navy-300);
+}
+
+.replay-dia__icone {
+  grid-column: 1;
+  justify-self: center;
+  transition: color var(--duration-base) var(--ease-standard);
+}
+
+.replay-dia__icone[data-lado="jogador"],
+.replay-dia__trilho[data-lado="jogador"],
+.replay-dia__marca[data-lado="jogador"] {
+  grid-row: 1;
+}
+
+.replay-dia__icone[data-lado="dono"],
+.replay-dia__trilho[data-lado="dono"],
+.replay-dia__marca[data-lado="dono"] {
+  grid-row: 2;
+}
+
+.replay-dia__indicador[data-lado="jogador"] .replay-dia__icone[data-lado="jogador"],
+.replay-dia__indicador[data-lado="dono"] .replay-dia__icone[data-lado="dono"] {
+  color: var(--color-cyan-300);
+}
+
+.replay-dia__trilho {
+  grid-column: 2 / -1;
+  height: 1px;
+  background-color: var(--color-navy-700);
+}
+
+.replay-dia__marca {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 1px;
+  background-color: var(--color-navy-600);
+}
+
+.replay-dia__marca-cheia {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background-color: var(--color-navy-300);
+}
+
+.replay-dia__marca[data-estado="ativo"] .replay-dia__marca-cheia {
+  background-color: var(--color-cyan-400);
+}
+
+.replay-dia__marca-numero {
+  grid-row: 3;
+  color: var(--color-navy-300);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.replay-dia__marca-numero[data-estado="ativo"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay-dia__tela,
+  .replay-dia__luz,
+  .replay-dia__numero,
+  .replay-dia__texto .block-title,
+  .replay-dia__icone {
+    transition: none;
+  }
+}
+
 /* ---------- O que muda para você ---------- */
 /* As duas telas do jogador no lado fixo, em degrau. */
 .replay-vantagens__telas {

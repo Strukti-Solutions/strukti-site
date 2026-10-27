@@ -50,12 +50,22 @@ const ROTULO_ASSISTIR = catalogoUi.assistir
   .replace("{nome}", landingContent.produtos.replay.name)
   .replace("{duração}", video.durationLabel);
 
-/** Os prints que as seções desta tarefa mostram (os outros 5 são dos passos da B7). */
-const TELAS_DAS_SECOES: readonly TelaPrintNome[] = ["painel-horarios", "busca", "pagamento"];
+/** Os 8 prints da página: os das seções e os dos passos de "Um dia na arena" (B7). */
+const TELAS_DA_PAGINA: readonly TelaPrintNome[] = [
+  "painel-horarios",
+  "busca",
+  "pagamento",
+  "arena",
+  "painel-agenda",
+  "folha-qr",
+  "minhas-reservas-lance",
+  "painel-camera-lances",
+];
 
-/** Todo texto das seções desta tarefa (Review Focus 3: no HTML do servidor). */
+/** Todo texto da página (Review Focus 3: no HTML do servidor). */
 function textosDasSecoes(): string[] {
-  const { topo, jeitoDeHoje, pacote, vantagens, tecnologia, piloto, duvidas, chamada, selos, telas } = replayContent;
+  const { topo, jeitoDeHoje, pacote, diaNaArena, vantagens, tecnologia, piloto, duvidas, chamada, selos, telas } =
+    replayContent;
   return [
     topo.sobretitulo,
     topo.titulo,
@@ -74,6 +84,9 @@ function textosDasSecoes(): string[] {
     pacote.replay.titulo,
     ...pacote.replay.itens,
     pacote.liga,
+    diaNaArena.titulo,
+    diaNaArena.intro,
+    ...diaNaArena.passos.flatMap((passo) => [passo.titulo, passo.texto]),
     vantagens.titulo,
     ...vantagens.itens.flatMap((item) => [item.titulo, item.texto]),
     tecnologia.titulo,
@@ -94,7 +107,7 @@ function textosDasSecoes(): string[] {
     chamada.texto,
     chamada.formIntro,
     chamada.linkApp,
-    ...TELAS_DAS_SECOES.map((nome) => telas[nome].alt),
+    ...TELAS_DA_PAGINA.map((nome) => telas[nome].alt),
   ];
 }
 
@@ -384,15 +397,16 @@ describe("página /replay", () => {
     expect(assunto.querySelector<HTMLOptionElement>("option[value='replay']")?.hasAttribute("selected")).toBe(true);
   });
 
-  it("as seções na ordem da spec §5 (o lugar de 'Um dia na arena' fica para a B7), com a barra do topo e o rodapé do site", () => {
+  it("as seções na ordem da spec §5, com a barra do topo e o rodapé do site", () => {
     const { container } = render(<ReplayPage />);
     const main = screen.getByRole("main");
-    const { jeitoDeHoje, pacote, vantagens, tecnologia, piloto, duvidas, chamada } = replayContent;
+    const { jeitoDeHoje, pacote, diaNaArena, vantagens, tecnologia, piloto, duvidas, chamada } = replayContent;
 
     expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(replayContent.topo.titulo);
     expect(within(main).getAllByRole("heading", { level: 2 }).map((h2) => h2.textContent)).toEqual([
       jeitoDeHoje.titulo,
       pacote.titulo,
+      diaNaArena.titulo,
       vantagens.titulo,
       tecnologia.titulo,
       piloto.titulo,

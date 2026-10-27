@@ -1,0 +1,248 @@
+"use client";
+
+import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { useCanAnimate } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { CartaoLoop } from "@/components/catalogo/CartaoLoop";
+
+/** Quem age no passo: o jogador (no celular) ou o dono (no painel). */
+export type LadoDoPasso = "jogador" | "dono";
+
+/** Um passo de "Um dia na arena", com o texto e a tela já montados no servidor. */
+export interface PassoDoPalco {
+  id: string;
+  lado: LadoDoPasso;
+  /** O título (h3) e o texto do passo. */
+  texto: ReactNode;
+  /** O print do passo ou o render do botão. */
+  tela: ReactNode;
+  /** A tela é o render do botão, que cobre o palco inteiro (não um print na moldura). */
+  render?: boolean;
+  /** O loop do render do botão, que toca uma vez quando o passo fica ativo. */
+  loop?: { webm: string; mp4: string; poster: string };
+}
+
+/**
+ * O passo ativo para o progresso da rolagem: `progresso` em [0, 1] → índice
+ * em `0..total-1`, um trecho igual por passo. Abaixo de 0 (ou NaN), o 1º;
+ * de 1 em diante, o último.
+ */
+export function passoAtivo(progresso: number, total: number): number {
+  if (total <= 0 || !(progresso > 0)) return 0;
+  if (progresso >= 1) return total - 1;
+  return Math.min(total - 1, Math.floor(progresso * total));
+}
+
+/**
+ * Onde o palco prende (o resto fica parado, como sem JavaScript): com pelo
+ * menos 600 px de altura, lado a lado a partir de 1024 px e em pilha (no
+ * celular em pé, a tela em cima e o texto embaixo) abaixo disso. Mais baixo
+ * (celular deitado, zoom de 200% a 400%), o palco preso comeria a leitura ou
+ * a tela ficaria pequena demais: fica a versão parada. As regras de layout
+ * de cada modo estão em globals.css ("Um dia na arena"), pela classe, e não
+ * repetem estas consultas.
+ */
+export const CONSULTA_LADO_A_LADO = "(min-width: 1024px) and (min-height: 600px)";
+export const CONSULTA_EM_PILHA = "(max-width: 1023.98px) and (min-height: 600px)";
+
+/**
+ * A linha de leitura (o ponto da janela em que um passo vira o ativo), para
+ * o `offset` do `useScroll`: no meio da janela lado a lado (o palco fica
+ * centrado); em pilha, no meio da faixa de leitura embaixo do palco (~80% da
+ * altura; ver --dia-palco-h em globals.css).
+ */
+const LINHA_DE_LEITURA = { lado: "50%", pilha: "80%" } as const;
+
+type Modo = "parado" | keyof typeof LINHA_DE_LEITURA;
+
+function assinar(consulta: string) {
+  return (avisar: () => void) => {
+    if (typeof window.matchMedia !== "function") return () => {};
+    const lista = window.matchMedia(consulta);
+    lista.addEventListener?.("change", avisar);
+    return () => lista.removeEventListener?.("change", avisar);
+  };
+}
+
+function ler(consulta: string) {
+  return () => typeof window.matchMedia === "function" && window.matchMedia(consulta).matches;
+}
+
+const assinarLado = assinar(CONSULTA_LADO_A_LADO);
+const lerLado = ler(CONSULTA_LADO_A_LADO);
+const assinarPilha = assinar(CONSULTA_EM_PILHA);
+const lerPilha = ler(CONSULTA_EM_PILHA);
+const noServidor = () => false;
+
+/**
+ * Onde cada passo e cada tela ficam na versão parada (as duas colunas do
+ * computador e a coluna do celular, globals.css), pela posição: a tela e o
+ * texto de um passo na mesma linha, ou a tela logo acima do texto.
+ */
+function linhas(i: number, de: "tela" | "passo"): CSSProperties {
+  return {
+    "--dia-linha": i + 1,
+    "--dia-linha-coluna": 2 * i + (de === "tela" ? 1 : 2),
+  } as CSSProperties;
+}
+
+/** O desenho do celular e do painel, para os dois trilhos do indicador. */
+function IconeDoLado({ lado }: { lado: LadoDoPasso }) {
+  return lado === "jogador" ? (
+    <svg className="replay-dia__icone" data-lado="jogador" viewBox="0 0 16 24" width="12" height="18" focusable="false">
+      <rect x="2" y="1" width="12" height="22" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6.5 19.25h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ) : (
+    <svg className="replay-dia__icone" data-lado="dono" viewBox="0 0 24 20" width="18" height="15" focusable="false">
+      <rect x="1" y="1" width="22" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 19h8M12 15v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+type Estado = "antes" | "ativo" | "depois";
+
+/** A marca de um passo no trilho do lado dele: enche com a rolagem do trecho do passo. */
+function Marca({
+  i,
+  total,
+  lado,
+  estado,
+  progresso,
+}: {
+  i: number;
+  total: number;
+  lado: LadoDoPasso;
+  estado: Estado | undefined;
+  progresso: MotionValue<number>;
+}) {
+  const cheia = useTransform(progresso, [i / total, (i + 1) / total], [0, 1]);
+  const coluna = { gridColumn: i + 2 };
+
+  return (
+    <>
+      <span className="replay-dia__marca" data-lado={lado} data-estado={estado} style={coluna}>
+        <motion.span className="replay-dia__marca-cheia" style={{ scaleX: cheia }} />
+      </span>
+      <span className="replay-dia__marca-numero" data-estado={estado} style={coluna}>
+        {i + 1}
+      </span>
+    </>
+  );
+}
+
+/**
+ * O palco de "Um dia na arena" (spec 2026-10-26-pagina-replay, §5.4, Q8 e
+ * Q14; plano, Tarefa B7): a tela de cada passo troca conforme a rolagem,
+ * alternando jogador e dono.
+ *
+ * Com movimento, montado e com altura para isso (`CONSULTA_*`), o palco fica
+ * preso (`position: sticky`) e a rolagem é a do navegador: os textos dos
+ * passos correm ao lado (no computador) ou embaixo dele (no celular em pé),
+ * um trecho por passo, e o passo cuja faixa cruza a linha de leitura é o
+ * ativo (`passoAtivo` sobre o progresso do `useScroll` na lista). Nada segura
+ * a rolagem nem pula passo: o texto de todos fica no fluxo, sempre à vista
+ * quando chega a vez dele. O estado só muda na troca de passo (o progresso
+ * fica num motion value, que também enche a marca do indicador sem render).
+ *
+ * Parado (no servidor, sem JavaScript, com movimento reduzido ou sem altura),
+ * a mesma árvore (ADR-004) mostra os 6 passos e as 6 telas de uma vez, cada
+ * tela no seu palco ao lado do texto (computador) ou logo acima dele
+ * (celular), sem trecho preso: só a classe muda.
+ *
+ * O indicador (os 6 passos em dois trilhos, o do jogador e o do dono, com o
+ * lado ativo aceso) e a luz do palco, que anda para o lado de quem age, são
+ * decorativos: o texto de cada passo diz quem faz o quê.
+ */
+export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] }) {
+  const animar = useCanAnimate();
+  const ladoALado = useSyncExternalStore(assinarLado, lerLado, noServidor);
+  const emPilha = useSyncExternalStore(assinarPilha, lerPilha, noServidor);
+  const modo: Modo = !animar ? "parado" : ladoALado ? "lado" : emPilha ? "pilha" : "parado";
+  const preso = modo !== "parado";
+
+  const lista = useRef<HTMLOListElement>(null);
+  const linha = LINHA_DE_LEITURA[modo === "pilha" ? "pilha" : "lado"];
+  const { scrollYProgress } = useScroll({ target: lista, offset: [`start ${linha}`, `end ${linha}`] });
+
+  const [ativo, setAtivo] = useState(0);
+  const ativoAgora = useRef(0);
+  useMotionValueEvent(scrollYProgress, "change", (progresso) => {
+    const i = passoAtivo(progresso, passos.length);
+    if (i === ativoAgora.current) return;
+    ativoAgora.current = i;
+    setAtivo(i);
+  });
+
+  const estado = (i: number): Estado => (i < ativo ? "antes" : i === ativo ? "ativo" : "depois");
+  const ladoAtivo = preso ? passos[ativo]?.lado : undefined;
+
+  return (
+    <div
+      className={cn(
+        "replay-dia",
+        preso && "replay-dia--preso",
+        modo === "lado" && "replay-dia--lado",
+        modo === "pilha" && "replay-dia--pilha",
+      )}
+    >
+      {/* `role="list"`: na versão parada a lista é `display: contents`, e o
+          Safari tira a semântica de lista de quem perde a caixa. */}
+      <ol ref={lista} className="replay-dia__passos" role="list">
+        {passos.map((passo, i) => (
+          <li
+            key={passo.id}
+            className="replay-dia__passo"
+            data-lado={passo.lado}
+            data-estado={preso ? estado(i) : undefined}
+            style={linhas(i, "passo")}
+          >
+            {/* A ordem já está na lista; o número é a sequência à vista (MASTER §10). */}
+            <span className="replay-dia__numero" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div className="replay-dia__texto">{passo.texto}</div>
+          </li>
+        ))}
+      </ol>
+
+      <div className="replay-dia__palco">
+        <div className="palco replay-dia__vitrine" data-lado={ladoAtivo}>
+          <span className="palco__luz replay-dia__luz" aria-hidden="true" />
+          {passos.map((passo, i) => (
+            <div
+              key={passo.id}
+              className={cn("palco replay-dia__tela", passo.render && "replay-dia__tela--render")}
+              data-lado={passo.lado}
+              data-estado={preso ? estado(i) : undefined}
+              style={linhas(i, "tela")}
+            >
+              <span className="palco__luz" aria-hidden="true" />
+              {passo.tela}
+              {passo.loop && <CartaoLoop loop={passo.loop} poster={passo.loop.poster} ativo={preso && i === ativo} />}
+            </div>
+          ))}
+        </div>
+
+        <div className="replay-dia__indicador" data-lado={ladoAtivo} aria-hidden="true">
+          <IconeDoLado lado="jogador" />
+          <IconeDoLado lado="dono" />
+          <span className="replay-dia__trilho" data-lado="jogador" />
+          <span className="replay-dia__trilho" data-lado="dono" />
+          {passos.map((passo, i) => (
+            <Marca
+              key={passo.id}
+              i={i}
+              total={passos.length}
+              lado={passo.lado}
+              estado={preso ? estado(i) : undefined}
+              progresso={scrollYProgress}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
