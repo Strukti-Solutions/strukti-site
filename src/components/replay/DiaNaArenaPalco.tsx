@@ -131,10 +131,30 @@ function ancoraDepoisDe(elemento: Element): boolean {
   );
 }
 
+/** A navegação que carregou este documento (o tipo e a URL). */
+function navegacaoDoDocumento(): PerformanceNavigationTiming | undefined {
+  const [navegacao] = (performance.getEntriesByType?.("navigation") ?? []) as PerformanceNavigationTiming[];
+  return navegacao;
+}
+
 /** A navegação é das em que o navegador repõe a rolagem (recarregar, voltar ou avançar no histórico). */
 function navegacaoQueRepoe(): boolean {
-  const [navegacao] = (performance.getEntriesByType?.("navigation") ?? []) as PerformanceNavigationTiming[];
-  return navegacao?.type === "reload" || navegacao?.type === "back_forward";
+  const tipo = navegacaoDoDocumento()?.type;
+  return tipo === "reload" || tipo === "back_forward";
+}
+
+/**
+ * O documento veio de recarregar esta página, e não outra de onde se chegou
+ * aqui por um link do Next (que troca a página sem carregar o documento).
+ */
+function recarregouEstaPagina(): boolean {
+  const navegacao = navegacaoDoDocumento();
+  if (navegacao?.type !== "reload") return false;
+  try {
+    return new URL(navegacao.name, window.location.href).pathname === window.location.pathname;
+  } catch {
+    return false;
+  }
 }
 
 /** A rolagem e o modo ao sair da página (sessionStorage, só nesta aba). */
@@ -186,15 +206,23 @@ const GESTOS_DE_ROLAGEM = ["wheel", "touchstart", "keydown", "pointerdown"] as c
  * parada (a versão parada é completa) até sair da janela por baixo. Com uma
  * âncora para depois dela, espera a rolagem até a âncora passar pela seção.
  *
- * Recarregar (ou voltar no histórico) é o outro caso: a pessoa estava no
- * modo preso, e o HTML do servidor vem parado. O navegador repõe a rolagem
- * do jeito dele (no Chrome, medido em 27/10/2026, às vezes pelo y e às
- * vezes por um elemento de referência), e nenhuma regra fixa acerta sempre.
- * Por isso, ao sair, a página guarda o y e o modo (`pagehide`); ao voltar
- * com o mesmo modo, ela volta direto ao modo preso, o layout de antes, e, no
- * `load` (quando o navegador termina de repor), ao y de antes, se a pessoa
- * ainda não rolou. Sem isso (outro modo, sem armazenamento), espera o `load`
- * e segue a regra da janela.
+ * Recarregar é o outro caso: a pessoa estava no modo preso, e o HTML do
+ * servidor vem parado. O navegador repõe a rolagem do jeito dele (no Chrome,
+ * medido em 27/10/2026, às vezes pelo y e às vezes por um elemento de
+ * referência), e nenhuma regra fixa acerta sempre. Por isso, ao sair, a
+ * página guarda o y e o modo (`pagehide`); ao recarregar com o mesmo modo,
+ * ela volta direto ao modo preso, o layout de antes, e, no `load` (quando o
+ * navegador termina de repor), ao y de antes, se a pessoa ainda não rolou.
+ * Sem isso (outro modo, sem armazenamento), espera o `load` e segue a regra
+ * da janela.
+ *
+ * Voltar ou avançar no histórico sem o bfcache (que devolve a página como
+ * estava) também espera o `load` e segue a regra da janela, sem o y
+ * guardado: o armazenamento é um por aba, e não um por entrada do
+ * histórico. Com duas entradas da página na mesma aba (página, home,
+ * página), o y guardado é o da última que a pessoa deixou, e não o desta, e
+ * repô-lo tiraria a pessoa da posição certa que o navegador acabou de repor.
+ * Ao recarregar, o `pagehide` acabou de gravar o y da própria entrada.
  *
  * Liberado, fica liberado: as trocas de depois (girar o celular,
  * redimensionar, ligar ou desligar o movimento reduzido) já mudam o layout
@@ -216,7 +244,11 @@ function useModoPresoLiberado(raiz: RefObject<HTMLElement | null>, pedido: Modo)
     const elemento = raiz.current;
     if (pedido === "parado" || liberado || !elemento) return;
 
-    if (salva.current === undefined) salva.current = navegacaoQueRepoe() ? lerRolagemSalva() : null;
+    if (salva.current === undefined) {
+      // Lida (e tirada do armazenamento) sempre, mas só vale ao recarregar.
+      const lida = lerRolagemSalva();
+      salva.current = recarregouEstaPagina() ? lida : null;
+    }
     if (salva.current?.modo === pedido) {
       yParaRepor.current = salva.current.y;
       salva.current = null;

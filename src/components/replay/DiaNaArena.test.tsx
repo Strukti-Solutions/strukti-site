@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, Profiler } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
@@ -318,12 +320,15 @@ describe("Um dia na arena", () => {
       }
     });
 
-    describe("recarregar", () => {
+    describe("recarregar e voltar no histórico", () => {
       let scrollTo: MockInstance<(opcoes?: ScrollToOptions) => void>;
+      /** A navegação que carregou o documento: o tipo e a URL (por padrão, esta página). */
+      const navegacao = (type: NavigationTimingType, url = window.location.href) =>
+        vi
+          .spyOn(performance, "getEntriesByType")
+          .mockReturnValue([{ type, name: url } as unknown as PerformanceNavigationTiming]);
       beforeEach(() => {
-        vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-          { type: "reload" } as unknown as PerformanceNavigationTiming,
-        ]);
+        navegacao("reload");
         Object.defineProperty(document, "readyState", { value: "interactive", configurable: true });
         scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {}) as unknown as typeof scrollTo;
       });
@@ -386,6 +391,40 @@ describe("Um dia na arena", () => {
       ])("com a rolagem guardada de %s, segue a regra da janela", (_caso, salva) => {
         stubMatchMedia({ lado: true });
         salvar(salva);
+        posicao.topo = -3000;
+        const { container } = render(<DiaNaArena />);
+
+        carregar();
+        expect(preso(container)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+      });
+
+      it("voltar no histórico sem o bfcache não repõe o y guardado (é o da última entrada da página que a pessoa deixou, não o desta) e segue a regra da janela", () => {
+        // Duas entradas da página na mesma aba: a A, rolada até o y 5000, e a
+        // B, no topo. Ao sair da B, o pagehide gravou o y da B por cima do da
+        // A; ao sair da B pelo voltar, o y guardado é o da B.
+        navegacao("back_forward");
+        stubMatchMedia({ lado: true });
+        salvar({ y: 0, modo: "lado" });
+        // O navegador repôs a rolagem da A no layout parado: a seção ficou acima da janela.
+        posicao.topo = -3000;
+        const { container } = render(<DiaNaArena />);
+        expect(preso(container)).toBe(false);
+        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
+
+        carregar();
+        expect(preso(container)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+        // Quando a seção sai da janela por baixo, prende, como sem a rolagem guardada.
+        moverSecaoPara(ABAIXO_DA_JANELA);
+        expect(preso(container)).toBe(true);
+        expect(scrollTo).not.toHaveBeenCalled();
+      });
+
+      it("o documento recarregado foi outra página (daqui por um link do Next, sem carregar de novo): não repõe o y guardado", () => {
+        navegacao("reload", new URL("/outra", window.location.href).href);
+        stubMatchMedia({ lado: true });
+        salvar({ y: 7136, modo: "lado" });
         posicao.topo = -3000;
         const { container } = render(<DiaNaArena />);
 
@@ -580,5 +619,40 @@ describe("Um dia na arena", () => {
 
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
+  });
+});
+
+// Em pilha, num celular baixo, o print de celular aparece num recorte (na
+// largura toda, sem mudar de escala) em volta do ponto de foco dele, para o
+// recorte mostrar o que o texto do passo diz (revisão da B7: a 390 × 664, o
+// `arena` cortado embaixo mostrava só o endereço e o lugar vazio da foto, sem
+// os horários). O jsdom não tem layout: o CSS é conferido no arquivo.
+describe("globals.css: o recorte do print de celular no palco em pilha", () => {
+  const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8").replace(/\r\n/g, "\n");
+  const inicio = css.indexOf("/* ---------- Um dia na arena ---------- */");
+  const secao = css.slice(inicio, css.indexOf("/* ---------- O que muda para você ---------- */"));
+  const corpo = (seletor: string) => {
+    const i = secao.indexOf(`${seletor} {`);
+    return i < 0 ? null : secao.slice(i, secao.indexOf("}", i));
+  };
+
+  it("a imagem enche a tela recortada e fica na altura do foco do print", () => {
+    expect(inicio).toBeGreaterThan(-1);
+    const img = corpo(".replay-dia--pilha .tela-print--celular .tela-print__tela img");
+    expect(img).toContain("height: 100%;");
+    expect(img).toContain("object-fit: cover;");
+    expect(img).toContain("object-position: 50% var(--tela-foco, 0%);");
+  });
+
+  it("cada print de celular pronto no palco tem o seu ponto de foco (o do passo 5 entra com o print, Tarefa B5)", () => {
+    const { container } = render(<DiaNaArena />);
+    const prontos = [
+      ...container.querySelectorAll<HTMLElement>('.replay-dia__tela .tela-print--celular[data-pronto="true"]'),
+    ].map((figura) => figura.dataset.tela);
+    expect(prontos).toContain("arena");
+
+    for (const nome of prontos) {
+      expect(corpo(`.tela-print[data-tela="${nome}"]`), `o foco de ${nome}`).toMatch(/--tela-foco: \d+%;/);
+    }
   });
 });

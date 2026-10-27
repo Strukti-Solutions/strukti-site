@@ -12,7 +12,11 @@ const TAMANHOS_ARTE = "(min-width: 1024px) 640px, 100vw";
 /**
  * Quem age em cada passo (spec Q14: alternando jogador e dono; as fontes de
  * cada passo nas notas de docs/landing-copy.md §10.4). "O jogo acontece" é
- * do dono: a tela é a folha do QR, que ele imprime pelo painel.
+ * do dono: a tela é a folha do QR, que ele imprime pelo painel, e a nota de
+ * §10.4 dá ao passo a fonte Dono ("imprime a folha com o QR da arena"). No
+ * texto, quem lê o QR é o jogador que espera; a revisão da B7 (27/10/2026)
+ * deixou para o Thiago confirmar se o passo fica do dono, vira do jogador ou
+ * fica sem lado aceso.
  */
 const LADO: Record<PassoDia["id"], LadoDoPasso> = {
   reserva: "jogador",

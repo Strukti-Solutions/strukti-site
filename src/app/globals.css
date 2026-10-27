@@ -5596,13 +5596,18 @@ textarea.field__input {
 }
 
 /* Os passos fora da vez ficam em segundo plano, sem perder o contraste AA
-   (navy-300 e navy-200 sobre o espaço, MASTER §3.4). */
+   (navy-300 e navy-200 sobre o espaço, MASTER §3.4): o número e o texto em
+   navy-300, o título em navy-200. Em pilha, perto do fim de um passo, o texto
+   inteiro à vista é o do passo seguinte, com o palco ainda no anterior:
+   apagado, ele se lê como "a seguir". */
 .replay-dia--preso .replay-dia__numero,
-.replay-dia--preso .replay-dia__texto .block-title {
+.replay-dia--preso .replay-dia__texto .block-title,
+.replay-dia--preso .replay-dia__texto .body-muted {
   transition: color var(--duration-base) var(--ease-standard);
 }
 
-.replay-dia--preso .replay-dia__passo:not([data-estado="ativo"]) .replay-dia__numero {
+.replay-dia--preso .replay-dia__passo:not([data-estado="ativo"]) .replay-dia__numero,
+.replay-dia--preso .replay-dia__passo:not([data-estado="ativo"]) .body-muted {
   color: var(--color-navy-300);
 }
 
@@ -5699,6 +5704,9 @@ textarea.field__input {
 .replay-dia--pilha {
   --dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - 17rem));
   --dia-passo-h: calc(100svh - var(--dia-barra) - var(--dia-palco-h));
+  /* Metade do esmaecimento do pé do palco: o respiro de baixo do palco e o
+     de cima de cada passo. */
+  --dia-pe: var(--space-3);
 }
 
 /* O palco gasta o mínimo com o resto (respiros de 8 e 12 px e o indicador
@@ -5708,8 +5716,44 @@ textarea.field__input {
   top: var(--dia-barra);
   gap: var(--space-2);
   padding-top: var(--space-2);
-  padding-bottom: var(--space-3);
-  background-color: var(--surface);
+  padding-bottom: var(--dia-pe);
+  /* O fundo da seção, até o esmaecimento do pé (abaixo). */
+  background: linear-gradient(var(--surface), var(--surface)) top / 100% calc(100% - var(--dia-pe)) no-repeat;
+}
+
+/* O pé do palco esmaece (MASTER §6, "Na página do replay"): o texto que
+   passa por baixo dele some aos poucos, em vez de aparecer cortado ao meio
+   (a metade de baixo de uma linha, uma fileira de pontos sob o indicador).
+   É uma faixa de 24 px que serve à leitura, como a pista de rolagem do
+   painel do catálogo, e não decoração: a metade de cima fica no respiro de
+   baixo do palco (o fundo dele para ali, e o indicador fica inteiro acima
+   dela); a de baixo, no respiro de cima do passo, onde o título começa
+   quando o passo está no meio da vez dele. Não recebe clique. */
+.replay-dia--pilha .replay-dia__palco::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - var(--dia-pe));
+  right: 0;
+  left: 0;
+  height: calc(2 * var(--dia-pe));
+  background: linear-gradient(var(--surface), transparent);
+  pointer-events: none;
+}
+
+/* Em cores forçadas, o degradê sairia (e o fundo do palco com ele): o palco
+   fica com o fundo inteiro (o Canvas), e o esmaecimento vai para o Canvas,
+   só embaixo do pé, com o mesmo perfil. */
+@media (forced-colors: active) {
+  .replay-dia--pilha .replay-dia__palco {
+    background: var(--surface);
+  }
+
+  .replay-dia--pilha .replay-dia__palco::after {
+    forced-color-adjust: none;
+    top: 100%;
+    height: var(--dia-pe);
+    background: linear-gradient(Canvas, transparent);
+  }
 }
 
 .replay-dia--pilha .replay-dia__tela {
@@ -5724,29 +5768,53 @@ textarea.field__input {
    leitura), o título já está à vista. */
 .replay-dia--pilha .replay-dia__passo {
   align-content: start;
-  padding-top: var(--space-3);
+  padding-top: var(--dia-pe);
   padding-bottom: calc(56px + var(--space-4) + var(--space-1));
 }
 
 /* O celular em pilha tem no mínimo 150 px de largura: abaixo disso, o print
    vira miniatura. Num celular baixo, em que o celular inteiro ficaria mais
-   estreito que isso, a moldura fica mais baixa e mostra a parte de cima da
-   tela (o print é cortado embaixo, sem mudar de escala); com altura, ele
-   aparece inteiro. O quadro de "print pendente" fica na mesma moldura,
-   com menos respiro: o do passo 5 cabe inteiro a 360 × 640 (um alternativo
-   mais longo seria cortado embaixo; o quadro é provisório, e a página não
-   vai ao ar com ele, §10.13). */
+   estreito que isso, a moldura fica mais baixa e mostra um recorte da tela,
+   na largura toda e sem mudar de escala, em volta do ponto de foco do print
+   (--tela-foco, abaixo); com altura, ele aparece inteiro. O quadro de "print
+   pendente" fica na mesma moldura, com menos respiro: o do passo 5 cabe
+   inteiro a 360 × 640 (um alternativo mais longo seria cortado embaixo; o
+   quadro é provisório, e a página não vai ao ar com ele, §10.13). */
 .replay-dia--pilha .tela-print--celular {
   --dia-celular-l: min(100cqw, max(150px, calc((100cqh - 12px) * 390 / 844 + 12px)));
   width: var(--dia-celular-l);
 }
 
 /* A altura vai explícita (e não por max-height): com o aspect-ratio, o
-   max-height também limitaria a largura da tela. A moldura corta o resto
-   (overflow: hidden). */
+   max-height também limitaria a largura da tela. A imagem enche a tela
+   (object-fit: cover, que aqui só corta em cima e embaixo) e fica na altura
+   do foco. */
 .replay-dia--pilha .tela-print--celular .tela-print__tela {
   aspect-ratio: auto;
   height: min(calc(100cqh - 12px), calc((var(--dia-celular-l) - 12px) * 844 / 390));
+}
+
+.replay-dia--pilha .tela-print--celular .tela-print__tela picture {
+  flex: 1;
+  min-height: 0;
+}
+
+.replay-dia--pilha .tela-print--celular .tela-print__tela img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--tela-foco, 0%);
+}
+
+/* O ponto de foco de cada print de celular no recorte em pilha (0% mostra o
+   alto da tela; 100%, o pé), para o recorte mostrar o que o texto do passo
+   diz, a 390 × 664 e a 360 × 640 (a área visível com as barras do
+   navegador). `arena` (passo 1): "3. Escolha os horários" e os horários com
+   o preço, no pé da tela (o endereço fica de fora no recorte; com altura, o
+   print aparece inteiro). `minhas-reservas-lance` (passo 5, Tarefa B5): o
+   foco tem de mostrar o lance com os botões "Baixar vídeo" e
+   "Compartilhar". */
+.tela-print[data-tela="arena"] {
+  --tela-foco: 100%;
 }
 
 .replay-dia--pilha .tela-print--celular .tela-print__pendente {
