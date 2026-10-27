@@ -2922,18 +2922,22 @@ video:focus-visible {
 }
 
 /* Molduras das telas (§3.2): o celular com a borda arredondada e o
-   navegador com a barra de cima e os três pontos. */
+   navegador com a barra de cima e os três pontos. As mesmas molduras servem
+   às telas da página do replay (TelaPrint, "Página do replay"): uma regra
+   só, para as duas mudarem juntas. */
 .catalogo__tela img {
   display: block;
 }
 
-.catalogo__tela--celular img {
+.catalogo__tela--celular img,
+.tela-print--celular .tela-print__moldura {
   border: 6px solid var(--color-navy-700);
   border-radius: 22px;
   background-color: var(--color-navy-950);
 }
 
-.catalogo__tela--navegador {
+.catalogo__tela--navegador,
+.tela-print--computador .tela-print__moldura {
   padding-top: 18px;
   overflow: hidden;
   border: 1px solid var(--color-navy-700);
@@ -5229,9 +5233,11 @@ textarea.field__input {
 }
 
 /* ---------- Listas ---------- */
-/* Lista curta (ListaMarcada): um traço na cor de destaque da superfície
-   (elétrico no papel, ciano no escuro, os mesmos do --link). Não é número
-   nem ícone: os itens não são sequência (MASTER §10). */
+/* Lista curta (ListaMarcada): um traço curto em cada item. No escuro, o
+   ciano do --link; no papel, marinho (navy-500, o tom das legendas), e não
+   o elétrico: lá ele é a cor de ação (MASTER §3.2, "uma cor, um trabalho"),
+   e o azul fica só no traço das vantagens. Não é número nem ícone: os itens
+   não são sequência (MASTER §10). */
 .replay-lista {
   display: grid;
   gap: var(--space-3);
@@ -5254,6 +5260,10 @@ textarea.field__input {
   margin-top: 0.75em;
   border-radius: 1px;
   background-color: var(--link);
+}
+
+.surface-paper .replay-lista > li::before {
+  background-color: var(--color-navy-500);
 }
 
 /* ---------- O jeito de hoje ---------- */
@@ -5316,9 +5326,21 @@ textarea.field__input {
   list-style: none;
 }
 
+/* Lado a lado, cada lado é uma subgrade das três linhas (vitrine, título e
+   lista): as duas vitrines ficam na mesma linha e, se a do print crescer
+   (ver "A vitrine de cada lado"), a do botão cresce junto. */
 @media (min-width: 768px) {
   .replay-pacote__lados {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .replay-pacote__lado {
+    display: grid;
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    row-gap: 0;
   }
 }
 
@@ -5362,7 +5384,14 @@ textarea.field__input {
 }
 
 /* A vitrine de cada lado: um palco do mesmo tamanho nos dois (a tela do
-   painel, com a luz; o render do botão, cobrindo o palco). */
+   painel, com a luz; o render do botão, cobrindo o palco). A proporção é o
+   mínimo: a do print cresce até caber a moldura com o chão embaixo. Com o
+   overflow: hidden do .palco, ela é um contêiner de rolagem, e quem tem
+   aspect-ratio perde o mínimo automático (o tamanho do conteúdo): a moldura
+   comia o chão abaixo de 1440 px, e o quadro pendente era cortado com o
+   espaçamento da WCAG 1.4.12. O overflow: clip corta igual (nos cantos
+   arredondados) sem ser contêiner de rolagem. Lado a lado, a do botão estica
+   até a linha da subgrade. */
 .replay-pacote__vitrine {
   display: grid;
   place-items: center;
@@ -5370,6 +5399,17 @@ textarea.field__input {
   margin-bottom: var(--space-5);
   padding: var(--space-4) var(--space-4) var(--space-6);
   border-radius: var(--radius-2);
+}
+
+.replay-pacote__vitrine:not(.replay-pacote__botao) {
+  overflow: clip;
+}
+
+@media (min-width: 768px) {
+  .replay-pacote__botao {
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
 }
 
 .replay-pacote__vitrine .tela-print {
@@ -5409,6 +5449,21 @@ textarea.field__input {
 @media (min-width: 1024px) {
   .replay-vantagens__telas .tela-print {
     width: min(calc(50% - var(--space-2)), 13rem);
+  }
+}
+
+/* Numa coluna só (abaixo de 1024 px), as telas vão para depois da lista: o
+   lado fixo deixa de ser caixa (display: contents), o título e as telas
+   entram direto na grade do .split, e as telas ficam por último (order). O
+   respiro entre eles é o gap da grade. */
+@media (max-width: 1023px) {
+  .replay-vantagens__lado {
+    display: contents;
+  }
+
+  .replay-vantagens__telas {
+    order: 1;
+    margin-top: 0;
   }
 }
 
@@ -5560,8 +5615,11 @@ textarea.field__input {
 }
 
 /* ---------- Telas do sistema (TelaPrint) ---------- */
-/* As molduras do catálogo (celular com a borda arredondada; navegador com a
-   barra e os três pontos), com a tela do tamanho da captura. */
+/* As molduras são as do catálogo (celular com a borda arredondada; navegador
+   com a barra e os três pontos): a borda, o raio e a barra ficam na regra
+   delas, "Molduras das telas" (.catalogo__tela--celular img e
+   .catalogo__tela--navegador), que também lista as do TelaPrint. Aqui, só o
+   que é do TelaPrint: a tela do tamanho da captura. */
 .tela-print {
   margin: 0;
   width: 100%;
@@ -5570,22 +5628,6 @@ textarea.field__input {
 .tela-print__moldura {
   overflow: hidden;
   background-color: var(--color-navy-950);
-}
-
-.tela-print--celular .tela-print__moldura {
-  border: 6px solid var(--color-navy-700);
-  border-radius: 22px;
-}
-
-.tela-print--computador .tela-print__moldura {
-  padding-top: 18px;
-  border: 1px solid var(--color-navy-700);
-  border-radius: var(--radius-2);
-  background:
-    radial-gradient(circle at 10px 9px, var(--color-navy-400) 3px, transparent 3.5px),
-    radial-gradient(circle at 22px 9px, var(--color-navy-400) 3px, transparent 3.5px),
-    radial-gradient(circle at 34px 9px, var(--color-navy-400) 3px, transparent 3.5px),
-    var(--color-navy-700);
 }
 
 /* A tela tem a proporção da captura (390 × 844 e 1440 × 900). Se o texto do
