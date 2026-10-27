@@ -3,9 +3,12 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { siteConfig } from "@/config/site";
 import { landingContent } from "@/content/landing";
+import { IMAGEM_COMPARTILHAMENTO } from "@/lib/imagemCompartilhamento";
 
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+// O tamanho e o tipo ficam em src/lib/imagemCompartilhamento.ts, que a página
+// do replay também lê para declarar esta imagem no openGraph dela.
+export const size = { ...IMAGEM_COMPARTILHAMENTO.size };
+export const contentType = IMAGEM_COMPARTILHAMENTO.contentType;
 export const alt = landingContent.seo.ogImageAlt;
 
 // Imagem gerada no build. Cores e símbolo do design system v2

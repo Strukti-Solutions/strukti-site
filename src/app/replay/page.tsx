@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { landingContent } from "@/content/landing";
 import { replayContent } from "@/content/replay";
 import { REPLAY_PATH, paginaReplayAtiva } from "@/lib/paginaReplay";
+import { IMAGEM_COMPARTILHAMENTO } from "@/lib/imagemCompartilhamento";
 import { TopBar } from "@/components/TopBar";
 import { Rodape } from "@/components/sections/Rodape";
 import { Topo } from "@/components/replay/Topo";
@@ -19,16 +20,17 @@ const { seo } = replayContent;
 
 /**
  * A imagem de compartilhamento do site (src/app/opengraph-image.tsx: só a
- * marca, 1200 × 630, PNG), com o alternativo dela, até a página ter uma
- * própria (docs/landing-copy.md §10.10). Declarada aqui porque o `openGraph`
- * da página substitui o do layout e, com ele, a imagem que o Next põe sozinha
- * a partir do arquivo: sem ela, o link no WhatsApp sairia sem prévia.
+ * marca), com o alternativo dela, até a página ter uma própria
+ * (docs/landing-copy.md §10.10). Declarada aqui porque o `openGraph` da
+ * página substitui o do layout e, com ele, a imagem que o Next põe sozinha a
+ * partir do arquivo: sem ela, o link no WhatsApp sairia sem prévia. O
+ * endereço, o tamanho e o tipo vêm do mesmo lugar que o arquivo da imagem lê
+ * (src/lib/imagemCompartilhamento.ts, onde está a nota sobre o hash).
  */
 const IMAGEM_DE_COMPARTILHAMENTO = {
-  url: "/opengraph-image",
-  width: 1200,
-  height: 630,
-  type: "image/png",
+  url: IMAGEM_COMPARTILHAMENTO.url,
+  ...IMAGEM_COMPARTILHAMENTO.size,
+  type: IMAGEM_COMPARTILHAMENTO.contentType,
   alt: landingContent.seo.ogImageAlt,
 };
 

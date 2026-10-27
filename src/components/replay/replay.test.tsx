@@ -468,13 +468,17 @@ describe("página /replay", () => {
   // O openGraph da página substitui o do layout, e com ele a imagem que o
   // Next põe sozinho a partir de src/app/opengraph-image.tsx: sem a imagem
   // declarada aqui, o link compartilhado no WhatsApp sai sem prévia.
-  it("a imagem de compartilhamento é a do site, com o alternativo dela (§10.10), no openGraph e no twitter", () => {
+  it("a imagem de compartilhamento é a do site, com o alternativo dela (§10.10), no openGraph e no twitter", async () => {
+    // O tamanho e o tipo que o arquivo da imagem exporta (e o Next usa).
+    const arquivo = await import("@/app/opengraph-image");
     const imagem = {
       url: "/opengraph-image",
-      width: 1200,
-      height: 630,
-      alt: landingContent.seo.ogImageAlt,
+      width: arquivo.size.width,
+      height: arquivo.size.height,
+      type: arquivo.contentType,
+      alt: arquivo.alt,
     };
+    expect(imagem.alt).toBe(landingContent.seo.ogImageAlt);
 
     expect((metadata.openGraph as { images?: unknown }).images).toEqual([expect.objectContaining(imagem)]);
     expect((metadata.twitter as { images?: unknown }).images).toEqual([expect.objectContaining(imagem)]);
