@@ -47,9 +47,18 @@ export type PassoDia = {
  * Os prints já tirados (a Tarefa B5 acrescenta cada um). Enquanto uma tela
  * não está aqui, `TelaPrint` mostra o quadro de "print pendente". A página só
  * vai ao ar (`siteConfig.paginaReplay`) com as 8: é o portão 5 de
- * docs/landing-copy.md §10.13, garantido pelo teste.
+ * docs/landing-copy.md §10.13, garantido pelo teste. Os que faltam esperam o
+ * sandbox do Asaas (`pagamento`, Q25) e a câmera da bancada com lances
+ * gravados (`minhas-reservas-lance`, `painel-camera-lances`, Q24); como
+ * refazer está em scripts/replay-prints/README.md.
  */
-export const PRINTS_PRONTOS: readonly TelaPrintNome[] = [];
+export const PRINTS_PRONTOS: readonly TelaPrintNome[] = [
+  "busca",
+  "arena",
+  "painel-agenda",
+  "painel-horarios",
+  "folha-qr",
+];
 
 /** §10.4, nesta ordem; o número de cada passo é sequência real (MASTER §10). */
 const PASSOS: readonly PassoDia[] = [
@@ -357,11 +366,13 @@ export const replayContent = {
     "minhas-reservas-lance": {
       alt: '"Minhas reservas" no celular, com o lance da reserva aberto e os botões "Baixar vídeo" e "Compartilhar".',
     },
-    "painel-agenda": { alt: "A agenda do painel da Arena Exemplo, com as reservas do dia em cada quadra." },
+    "painel-agenda": { alt: "A agenda do painel da Arena Exemplo, com as reservas do dia na Quadra 1." },
     "painel-horarios": { alt: "Os horários e os preços da Quadra 1 no painel, dia por dia da semana." },
     "painel-camera-lances": {
       alt: "A página da Quadra 1 no painel, com a câmera online, o botão cadastrado e a lista de lances gravados.",
     },
-    "folha-qr": { alt: "A folha para imprimir, com o nome da Arena Exemplo e o QR que abre a página dela." },
+    "folha-qr": {
+      alt: "A folha para imprimir, com o nome da Arena Exemplo e o QR que abre a página dela, desfocado neste print.",
+    },
   } satisfies Record<TelaPrintNome, { alt: string }>,
 } as const;

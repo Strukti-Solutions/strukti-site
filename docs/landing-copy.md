@@ -10,6 +10,7 @@ Status: **aprovada pelo Thiago em 13/10/2026 para homologação** · Versão 2.2
 
 | Versão | Data | Status | O que fez |
 |---|---|---|---|
+| 2.3.1 | 27/10/2026 | Ajuste previsto na nota de 10.11, depois dos prints | Dois alternativos de 10.11 conferidos contra os prints da Tarefa B5 e ajustados: `painel-agenda` ("na Quadra 1") e `folha-qr` (o QR desfocado no print). Nenhum outro texto muda |
 | 2.3 | 27/10/2026 | **Seção 10 aprovada pelo Thiago** (27/10/2026); o resto do documento não muda nesta versão, fora o rótulo `produtos.replay.siteLinkLabel` de §3 (10.12) | Seção nova "10. Página do replay (`/replay`)": o texto da página de vendas do replay para o dono de quadra (as 9 seções da spec `2026-10-26-pagina-replay-design.md`, §5), os selos, o SEO, os alternativos dos prints, os rótulos dos links da landing para `/replay` (Q19) e as pendências da página |
 | **2.2** | 13/10/2026 | **Aprovada pelo Thiago para homologação** (13/10/2026) | Revisão depois da prévia: o replay vira um produto como os outros, com 3 cartões no mesmo formato numa seção só; um link por produto na barra do topo; hero de marca em 3 opções; saem o bloco do piloto, os 3 passos, o plano mensal e as dúvidas do piloto |
 | 2.1 | 13/10/2026 | Proposta, **substituída pela 2.2** sem ter sido aprovada | Hero com a cena do replay, chamada única por público, "Como funciona" de volta, bloco "Piloto gratuito", dúvidas do dono de quadra, Dúvidas antes do Contato, sem o estacionamento |
@@ -1092,14 +1093,16 @@ Status: **aprovada pelo Thiago em 27/10/2026**, com as recomendações da revis�
 | `arena` | celular | passo 1 | `replay.telas.arena.alt` | A página da Arena Exemplo no celular, com o endereço, o link "Como chegar" e os horários livres da Quadra 1 com o preço. |
 | `pagamento` | celular | fora dos passos | `replay.telas.pagamento.alt` | A confirmação da reserva no celular, com o aviso de que o horário fica guardado por 10 minutos enquanto o jogador paga. |
 | `minhas-reservas-lance` | celular | passo 5 | `replay.telas.minhas-reservas-lance.alt` | "Minhas reservas" no celular, com o lance da reserva aberto e os botões "Baixar vídeo" e "Compartilhar". |
-| `painel-agenda` | computador e celular | passo 2 | `replay.telas.painel-agenda.alt` | A agenda do painel da Arena Exemplo, com as reservas do dia em cada quadra. |
+| `painel-agenda` | computador e celular | passo 2 | `replay.telas.painel-agenda.alt` | A agenda do painel da Arena Exemplo, com as reservas do dia na Quadra 1. |
 | `painel-horarios` | computador | fora dos passos | `replay.telas.painel-horarios.alt` | Os horários e os preços da Quadra 1 no painel, dia por dia da semana. |
 | `painel-camera-lances` | computador | passo 6 | `replay.telas.painel-camera-lances.alt` | A página da Quadra 1 no painel, com a câmera online, o botão cadastrado e a lista de lances gravados. |
-| `folha-qr` | computador | passo 3 | `replay.telas.folha-qr.alt` | A folha para imprimir, com o nome da Arena Exemplo e o QR que abre a página dela. |
+| `folha-qr` | computador | passo 3 | `replay.telas.folha-qr.alt` | A folha para imprimir, com o nome da Arena Exemplo e o QR que abre a página dela, desfocado neste print. |
 | Render do botão (`cartao-loop`) | — | passo 4 | — | Decorativo: alternativo vazio (o texto do passo diz o que ele mostra). |
 | Pôster do vídeo (`replay.jpg`) | — | topo | — | Vazio, como no catálogo: o botão de reproduzir já tem o nome "Assistir ao vídeo: Replay para quadras (52 s)", e o selo "Ilustração do conceito" é texto visível ao lado. |
 
 *Nota: os alternativos descrevem o que as telas do app mostram hoje (código conferido em 27/10/2026). Depois dos prints (Tarefa B5), cada um é conferido contra a imagem e ajustado se preciso. Só aparecem nomes de demonstração ("Arena Exemplo", "Quadra 1", do seed da Tarefa A3). O print `arena` é o estado com a Quadra 1 e um dia escolhidos: no app (`app/a/[slug]/page.tsx`), as fotos da arena e a lista de quadras "a partir de" um preço só aparecem sem quadra escolhida, e os horários livres com o preço só aparecem com a quadra e o dia escolhidos; o endereço e o "Como chegar" ficam no topo nos dois estados (o "Como chegar" só quando a arena tem endereço ou localização, então o seed precisa de um). O print `pagamento` é a tela de confirmação do próprio app, e não a página do Asaas, porque o selo diz "Telas reais do sistema". O botão "Compartilhar" só aparece no print depois da Parte A (Q23). [proposta]*
+
+*Nota (27/10/2026, Tarefa B5, prints de `busca`, `arena`, `painel-agenda`, `painel-horarios` e `folha-qr`): os alternativos foram conferidos contra os prints, e dois mudaram. `painel-agenda`: a 1440×900, a agenda do dia mostra só as reservas da Quadra 1 (as da Quadra 2 ficam abaixo da dobra), então "em cada quadra" virou "na Quadra 1". `folha-qr`: o QR e o endereço impresso embaixo dele estão desfocados no print, porque o app de demonstração aponta para o endereço local (spec §7, Q9/Q16; ver `scripts/replay-prints/README.md`), e o alternativo diz isso no fim ("desfocado neste print"). Os outros três ficam como estavam. `pagamento`, `minhas-reservas-lance` e `painel-camera-lances` esperam o sandbox do Asaas e a câmera da bancada (Q24, Q25).*
 
 ### 10.12 Rótulos dos links da landing para `/replay` (Q19)
 
