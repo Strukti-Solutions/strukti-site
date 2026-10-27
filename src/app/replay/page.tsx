@@ -18,11 +18,25 @@ import { UmVideoPorVez } from "@/components/replay/UmVideoPorVez";
 const { seo } = replayContent;
 
 /**
+ * A imagem de compartilhamento do site (src/app/opengraph-image.tsx: só a
+ * marca, 1200 × 630, PNG), com o alternativo dela, até a página ter uma
+ * própria (docs/landing-copy.md §10.10). Declarada aqui porque o `openGraph`
+ * da página substitui o do layout e, com ele, a imagem que o Next põe sozinha
+ * a partir do arquivo: sem ela, o link no WhatsApp sairia sem prévia.
+ */
+const IMAGEM_DE_COMPARTILHAMENTO = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: landingContent.seo.ogImageAlt,
+};
+
+/**
  * Metadados da página (docs/landing-copy.md §10.10). O `openGraph` vai
  * completo: o Next troca o do layout inteiro em vez de mesclar, e sem o
- * `url`, o `siteName` e o resto, o link compartilhado no WhatsApp mostraria o
- * texto e o `og:url` da home. A imagem de compartilhamento é a do site
- * (src/app/opengraph-image.tsx), até a página ter uma própria.
+ * `url`, o `siteName`, a imagem e o resto, o link compartilhado no WhatsApp
+ * mostraria o texto e o `og:url` da home, ou nenhuma imagem.
  */
 export const metadata: Metadata = {
   title: seo.title,
@@ -37,11 +51,13 @@ export const metadata: Metadata = {
     description: seo.ogDescription,
     locale: "pt_BR",
     type: "website",
+    images: [IMAGEM_DE_COMPARTILHAMENTO],
   },
   twitter: {
     card: "summary_large_image",
     title: seo.ogTitle,
     description: seo.ogDescription,
+    images: [IMAGEM_DE_COMPARTILHAMENTO],
   },
 };
 
