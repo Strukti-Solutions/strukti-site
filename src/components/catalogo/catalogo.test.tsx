@@ -509,7 +509,9 @@ describe("catálogo: estado fechado", () => {
     }
   });
 
-  it("axe sem violações no estado fechado", async () => {
+  // O axe percorre o catálogo inteiro: com a suíte inteira rodando ao mesmo
+  // tempo, os 5 s padrão do Vitest não bastam (sozinho, o arquivo passa).
+  it("axe sem violações no estado fechado", { timeout: 30_000 }, async () => {
     const { container } = montar();
     expect((await axe.run(container)).violations).toEqual([]);
   });
@@ -1108,7 +1110,8 @@ describe("catálogo: estado aberto", () => {
     }
   });
 
-  it("axe sem violações no estado aberto", async () => {
+  // Duas passadas do axe no catálogo aberto: o mesmo timeout do estado fechado.
+  it("axe sem violações no estado aberto", { timeout: 30_000 }, async () => {
     const { container, raiz } = montar();
     abrir(raiz);
     expect((await axe.run(container)).violations).toEqual([]);
