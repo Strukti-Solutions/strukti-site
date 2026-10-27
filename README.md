@@ -495,8 +495,9 @@ iniciais no hexágono.
 
 Não bloqueia a landing: **página do replay** (`/replay`, spec
 `docs/superpowers/specs/2026-10-26-pagina-replay-design.md`). Ela fica atrás
-da chave `siteConfig.paginaReplay` (ou `PAGINA_REPLAY=1` no ambiente),
-desligada até os portões da spec (§8). Desligada, `/replay` responde 404 e a
+da chave `siteConfig.paginaReplay` (ou `PAGINA_REPLAY=1` no ambiente; na
+Vercel, só como variável de Preview restrita ao branch do PR, nunca no Preview
+inteiro, que inclui `homologacao`), desligada até os portões da spec (§8). Desligada, `/replay` responde 404 e a
 landing não muda: o "Quero saber mais" do replay leva ao formulário e o link
 da página fica escondido (`landingContent.produtos.replay.siteUrl` é `null`).
 Ligada, o "Quero saber mais" e o "Ver a página do replay" do catálogo e o

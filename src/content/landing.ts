@@ -467,7 +467,7 @@ export const landingContent = {
     grupoDecide: ["Fotos da equipe. A página funciona com as iniciais; o grupo decide se publica sem fotos."],
     naoBloqueiam: [
       'Página do replay (/replay): fica atrás da chave paginaReplay, desligada até os portões da spec da página (§8). Enquanto isso, o "Quero saber mais" do replay no catálogo leva ao formulário e o link para a página fica escondido.',
-    ] as string[],
+    ],
   },
 
   privacidade: {

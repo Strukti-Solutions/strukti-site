@@ -1,7 +1,7 @@
 # Página do replay para o dono da quadra (`/replay`) — design
 
 Data: 26/10/2026. Decisões do Thiago numa sessão de perguntas (Q1–Q23), registradas abaixo.
-Status: aguardando aprovação deste documento. Revisado por um construtor (builder check) em 26/10/2026.
+Status: aprovada pelo Thiago em 26/10/2026. Revisado por um construtor (builder check) em 26/10/2026.
 
 ## 1. Por que
 

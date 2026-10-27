@@ -598,7 +598,7 @@ para a futura página do replay.
 
 Superfície **espaço** (`section#produtos`, `.catalogo-secao`). Substitui a parede de 3 cartões com vídeo da v2.2 (`Produtos`, `ProjectGrid` e a CSS `.project-card*` saíram). Spec: `docs/superpowers/specs/2026-10-16-catalogo-produtos-design.md`; decisão: ADR-011. Componentes em `src/components/catalogo/`, a seção em `src/components/sections/Catalogo.tsx`, os dados em `src/content/catalogo.ts`.
 
-**Dados:** `CATALOGO` (10 itens, `ItemCatalogo`), com `slug`, `tipo` (hardware, aplicativo, site), `nome`, `frase`, `fase` (selo da §8.14), `ficticio?: true`, `arte`, `painel` (vídeo, "Para quem é", benefícios, 3 passos, 3 telas), `siteUrl` e `interesse`. Os 3 reais vêm primeiro (Replay, Rota de Vendas, Fleet Analytics BI), depois os 7 fictícios alternando o tipo. A microcopy fica em `catalogoUi`.
+**Dados:** `CATALOGO` (10 itens, `ItemCatalogo`), com `slug`, `tipo` (hardware, aplicativo, site), `nome`, `frase`, `fase` (selo da §8.14), `ficticio?: true`, `arte`, `painel` (vídeo, "Para quem é", benefícios, 3 passos, 3 telas), `siteUrl`, `siteLinkLabel?` (rótulo do link da página própria, só no replay; sem ele, `catalogoUi.siteLink`) e `interesse`. Os 3 reais vêm primeiro (Replay, Rota de Vendas, Fleet Analytics BI), depois os 7 fictícios alternando o tipo. A microcopy fica em `catalogoUi`.
 
 **Estados** (na raiz `.catalogo`): `data-js="false|true"` e `data-estado="fechado|aberto"`. Sem JS (o HTML do servidor e o 1º render do cliente), os 10 produtos estão no HTML: uma fileira com rolagem para o lado e `scroll-snap`, sem 3D, e o conteúdo de cada painel num `<details>`. Depois de montar, `data-js="true"` liga o coverflow.
 

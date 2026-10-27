@@ -82,7 +82,7 @@ Pode rodar em paralelo com a aprovação do texto (B1). Trabalhar num clone comp
 
 **Interfaces:** `semearDemo(db: Db): Promise<{ arenaSlug: string }>` e uma guarda `urlLocal(url: string): boolean` (`true` só para host `localhost`/`127.0.0.1`/`::1`). O CLI recusa rodar se `DATABASE_URL` não for local.
 
-- [ ] **Step 1: Teste que falha:** `urlLocal("postgres://u@localhost:5432/x")` = true; `urlLocal("postgres://u@db.xyz.supabase.co:5432/x")` = false. `semearDemo(await novoBanco())` cria a arena `"Arena Exemplo"` (slug `arena-exemplo`) com 2 quadras (`"Quadra 1 — Society"`, `"Quadra 2 — Areia"`), horários de segunda a domingo das 17:00 às 23:00 de 1 h com preço, 1 câmera e 1 botão na Quadra 1, um dono `dono@exemplo.invalid` e um jogador `jogador@exemplo.invalid` com 1 reserva confirmada para hoje às 20:00 na Quadra 1. Rodar duas vezes não duplica (idempotente pelo slug).
+- [ ] **Step 1: Teste que falha:** `urlLocal("postgres://u@localhost:5432/x")` = true; `urlLocal("postgres://u@db.xyz.supabase.co:5432/x")` = false. `semearDemo(await novoBanco())` cria a arena `"Arena Exemplo"` (slug `arena-exemplo-demonstracao`, página `/a/arena-exemplo-demonstracao`: o check do slug pede de 20 a 64 caracteres) com 2 quadras (`"Quadra 1 — Society"`, `"Quadra 2 — Areia"`), horários de segunda a domingo das 17:00 às 23:00 de 1 h com preço, 1 câmera e 1 botão na Quadra 1, um dono `dono@exemplo.invalid` e um jogador `jogador@exemplo.invalid` com 1 reserva confirmada para hoje às 20:00 na Quadra 1. Rodar duas vezes não duplica (idempotente pelo slug).
 - [ ] **Step 2:** FAIL. **Step 3:** implementar usando as funções de cadastro que já existem em `app/lib` (as mesmas de `db/criar-dono.ts` e do `/admin`), não SQL solto quando houver função. Senhas geradas e gravadas só no `.env.local` do app, nunca impressas. **Step 4:** PASS.
 - [ ] **Step 5: Commit** `chore(demo): seed local da Arena Exemplo para os prints da página de vendas`.
 
@@ -135,7 +135,7 @@ Pode rodar em paralelo com a aprovação do texto (B1). Trabalhar num clone comp
 
 **Files:** Create: `src/content/replay.ts`, `src/content/replay.test.ts`.
 
-**Interfaces:** `export const replayContent` com a forma das chaves de B1 (`as const`), mais `replayContent.appUrl = "https://camera-replay.vercel.app"` e `replayContent.selos = { ilustracao: landingContent.heroEstudio.illustrationBadge, demonstracao: "Telas reais do sistema, com dados de demonstração" }`. Tipo `PassoDia = { id: "reserva" | "agenda" | "jogo" | "botao" | "lance" | "painel"; titulo: string; texto: string; tela: TelaPrint | "botao" | null }`.
+**Interfaces:** `export const replayContent` com a forma das chaves de B1 (`as const`), mais `replayContent.appUrl = "https://camera-replay.vercel.app"` e `replayContent.selos = { ilustracao: landingContent.produtos.replay.illustrationBadge, demonstracao: "Telas reais do sistema, com dados de demonstração" }`. Tipo `PassoDia = { id: "reserva" | "agenda" | "jogo" | "botao" | "lance" | "painel"; titulo: string; texto: string; tela: TelaPrint | "botao" | null }`.
 
 - [ ] **Step 1: Testes que falham:**
   - O texto de `replayContent` é igual ao aprovado em `docs/landing-copy.md` §10 (mesmo padrão de `src/content/landing.test.ts`, que confere a landing contra o documento).
@@ -153,8 +153,8 @@ Prints (nomes fixos, usados por `TelaPrint` em B4): `busca` (celular 390×844), 
   - Postgres local: `"C:/Program Files/PostgreSQL/17/bin/pg_ctl"` existe; criar um banco `replay_demo` em `localhost`, ou subir um Postgres no Docker.
   - Câmera da bancada disponível? (Q24: sem ela, o lance aparece só com a capa vazia e o Thiago é avisado antes.)
   - Chave do sandbox do Asaas posta pelo Thiago no `.env` local do app? (Q25: sem ela, `pagamento` e o e-mail de "reserva paga" esperam; os outros prints seguem.)
-- [ ] **Step 2:** No clone do app (branch da Parte A): `npm run migrar`, `npm run seed-demo`, `npm run dev -- -p 3301` (porta livre; conferir antes).
-- [ ] **Step 3:** Lance real: com a câmera da bancada cadastrada na Quadra 1 e o worker rodando, um `POST /api/botao/aperto` com o token do botão de demonstração durante a reserva das 20:00 (ajustar o horário da reserva do seed para a hora do teste) → o lance aparece em "Minhas reservas".
+- [ ] **Step 2:** No clone do app (branch da Parte A): `npm run migrar`, `npm run seed-demo` (com `SEED_DEMO_FORCAR=1` se o banco local já tiver arenas de teste), `npm run dev -- -p 3301` (porta livre; conferir antes). A arena fica em `/a/arena-exemplo-demonstracao`.
+- [ ] **Step 3:** Lance real: com a câmera da bancada cadastrada na Quadra 1 e o worker rodando, um `POST /api/botao/aperto` com o token do botão de demonstração durante a reserva das 20:00 → o lance aparece em "Minhas reservas". O seed cria a reserva de hoje às 20:00 no dia em que roda (rodar no dia dos prints); para outra hora, reservar pelo site com o jogador de demonstração. A reserva do seed é "pagar na arena": se o detalhe dela mostrar a forma de pagamento, o print `minhas-reservas-lance` usa uma reserva paga pelo sandbox do Asaas (Q25).
 - [ ] **Step 4:** Capturar as telas com o Chrome headless pelo CDP (mesmo jeito de `scripts/check-browser.mjs`), logado como o dono e como o jogador de demonstração. Converter para AVIF (`ffmpeg -c:v libaom-av1 -still-picture 1`) e PNG.
 - [ ] **Step 5:** Conferir à vista cada print: só "Arena Exemplo", e-mails `exemplo.invalid`, nenhum dado real. Parar app, worker e Postgres.
 - [ ] **Step 6: Commit** `feat(replay): prints reais da Arena Exemplo (dados de demonstração)`.
@@ -163,11 +163,11 @@ Prints (nomes fixos, usados por `TelaPrint` em B4): `busca` (celular 390×844), 
 
 **Files:**
 - Create: `src/components/replay/` — `Topo.tsx` (vídeo via o `ReplayVideo` existente de `src/components/sections/ReplayVideo.tsx`, com o selo de ilustração), `JeitoDeHoje.tsx`, `Pacote.tsx`, `Vantagens.tsx`, `Tecnologia.tsx` (detalhes em `<details>`), `Piloto.tsx`, `Duvidas.tsx` (reaproveitar o padrão de `src/components/sections/Faq.tsx`), `Chamada.tsx` (WhatsApp com `siteConfig.whatsapp.linkWithMessage(whatsappMessages.replay)` + `<Contato />` com o interesse `replay` já marcado + link discreto para `replayContent.appUrl`), `TelaPrint.tsx` (`<picture>` AVIF/PNG, moldura celular/computador, selo de demonstração); `src/components/replay/replay.test.tsx`
-- Modify: `src/app/replay/page.tsx` (monta as seções na ordem da spec §5, com `TopBar` e `Rodape`; os links da barra apontam para `/#…`), `src/app/globals.css` (bloco `/* Página do replay */`)
+- Modify: `src/app/replay/page.tsx` (monta as seções na ordem da spec §5, com `TopBar` e `Rodape`; os links da barra apontam para `/#…`; `metadata` próprio com `description` e um `openGraph` completo — `url: REPLAY_PATH`, `siteName`, `locale`, `type`, `title`, `description` —, porque o Next troca o `openGraph` do layout inteiro em vez de mesclar e, sem isso, o link compartilhado mostra o texto e o `og:url` da home), `src/app/globals.css` (bloco `/* Página do replay */`)
 
 **Interfaces:** Consumes: `replayContent` (B4), prints (B5). Cada seção: `export function <Nome>(): JSX.Element` sem props (lê `replayContent`). `TelaPrint({ nome, moldura }: { nome: TelaPrintNome; moldura: "celular" | "computador" })`.
 
-- [ ] **Step 1: Testes que falham:** cada seção renderiza o seu `h2` do conteúdo; axe sem violações na página inteira (`render(<PaginaReplay />)` com `PAGINA_REPLAY=1`); `renderToString` contém todos os títulos e textos (Review Focus 3); nenhum `<video>` no HTML do servidor; o link do WhatsApp usa a mensagem `whatsappMessages.replay`; o formulário vem com o interesse `replay`.
+- [ ] **Step 1: Testes que falham:** cada seção renderiza o seu `h2` do conteúdo; axe sem violações na página inteira (`render(<PaginaReplay />)` com `PAGINA_REPLAY=1`); `renderToString` contém todos os títulos e textos (Review Focus 3); nenhum `<video>` no HTML do servidor; o link do WhatsApp usa a mensagem `whatsappMessages.replay`; o formulário vem com o interesse `replay`; `metadata.openGraph.url` é `REPLAY_PATH` e a `description` não é a da home.
 - [ ] **Step 2:** FAIL. **Step 3:** implementar, com entradas suaves pelo `Reveal` existente (`src/components/motion/Reveal.tsx`), seções escuras para mostrar (topo, pacote, dia na arena, tecnologia) e claras para ler (jeito de hoje, vantagens, piloto, dúvidas, chamada), conforme o MASTER. **Step 4:** `npm test`, `npm run typecheck`, `npm run lint` → PASS.
 - [ ] **Step 5: Commit** `feat(replay): seções da página /replay`.
 
@@ -185,7 +185,7 @@ A técnica fica com quem constrói (spec §10): `useScroll` do `motion` sobre a 
 
 ### Tarefa B8: `check:browser` cobre `/replay` e verificação final
 
-**Files:** Modify: `scripts/check-browser.mjs` (passo novo "Página do replay", só quando `GET /replay` responde 200; senão loga "página do replay desligada (chave)" e confere que `/replay` dá 404 e que a home não tem `href="/replay"`).
+**Files:** Modify: `scripts/check-browser.mjs` (passo novo "Página do replay", só quando `GET /replay` responde 200; senão loga "página do replay desligada (chave)" e confere que `/replay` dá 404 e que a home não tem `href="/replay"`). Com a chave ligada, o menu Produtos tem `href="/replay"`. O passo de âncoras do hero "expansao" (`expAnchorPass`, `BAR_ANCHOR_SELECTOR = "#replay"`) procura o replay no menu pelo `#replay`: trocar por outro produto (o passo do menu do catálogo já usa `#fleet-analytics-bi`), para não quebrar se o hero voltar a ser "expansao" com a chave ligada.
 
 - [ ] **Step 1:** O passo novo, em 360, 390, 1024 e 1440 px: sem rolagem horizontal, sem erro no console, CSP sem violação, nenhum vídeo tocando antes do clique; com movimento reduzido, a altura da seção "Um dia na arena" é a mesma do conteúdo (sem trecho preso); Tab pela página sem controle sob a barra fixa; WCAG 1.4.12 a 360 px sem nada cortado.
 - [ ] **Step 2:** Rodar com a chave desligada e ligada: `npm run build` (com e sem `PAGINA_REPLAY=1`), `npx next start -p <porta livre>`, `BROWSER_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" node scripts/check-browser.mjs http://localhost:<porta>/` → os dois passam. Parar o servidor.
@@ -195,5 +195,5 @@ A técnica fica com quem constrói (spec §10): `useScroll` do `motion` sobre a 
 ### Tarefa B9: entrega
 
 - [ ] Atualizar o `README.md` (seção sobre a chave `paginaReplay`/`PAGINA_REPLAY` e os portões da spec §8) e `docs/DECISOES.md` (decisão da página do replay, 26/10/2026).
-- [ ] Push de `feat/pagina-replay` e PR para `homologacao` com: o que entra, a chave desligada, os portões que faltam (pagamento em produção, Parte A no ar, arena "Teste" suspensa) e como ver a página na prévia (`PAGINA_REPLAY=1` nas variáveis de Preview da Vercel — o Thiago configura).
+- [ ] Push de `feat/pagina-replay` e PR para `homologacao` com: o que entra, a chave desligada, os portões que faltam (pagamento em produção, Parte A no ar, arena "Teste" suspensa) e como ver a página na prévia (`PAGINA_REPLAY=1` como variável de Preview da Vercel restrita ao branch `feat/pagina-replay` — nunca no Preview inteiro, que vale também para `homologacao`; o Thiago configura).
 - [ ] Perguntar ao Thiago se fecha o PR #15 (o conteúdo dele entrou neste PR pelo merge da B3). Não fechar sem o ok.
