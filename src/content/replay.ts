@@ -48,17 +48,13 @@ export type PassoDia = {
  * não está aqui, `TelaPrint` mostra o quadro de "print pendente". A página só
  * vai ao ar (`siteConfig.paginaReplay`) com as 8: é o portão 5 de
  * docs/landing-copy.md §10.13, garantido pelo teste. Os que faltam esperam o
- * sandbox do Asaas (`pagamento`, Q25) e a câmera da bancada com lances
- * gravados (`minhas-reservas-lance`, `painel-camera-lances`, Q24); como
- * refazer está em scripts/replay-prints/README.md.
+ * sandbox do Asaas (`pagamento` e `painel-agenda`, Q25: a agenda do passo 2
+ * mostra reservas "já pagas", e as do seed local são "pagar na arena") e a
+ * câmera da bancada com lances gravados (`minhas-reservas-lance`,
+ * `painel-camera-lances`, Q24); como refazer está em
+ * scripts/replay-prints/README.md.
  */
-export const PRINTS_PRONTOS: readonly TelaPrintNome[] = [
-  "busca",
-  "arena",
-  "painel-agenda",
-  "painel-horarios",
-  "folha-qr",
-];
+export const PRINTS_PRONTOS: readonly TelaPrintNome[] = ["busca", "arena", "painel-horarios", "folha-qr"];
 
 /** §10.4, nesta ordem; o número de cada passo é sequência real (MASTER §10). */
 const PASSOS: readonly PassoDia[] = [
@@ -366,7 +362,7 @@ export const replayContent = {
     "minhas-reservas-lance": {
       alt: '"Minhas reservas" no celular, com o lance da reserva aberto e os botões "Baixar vídeo" e "Compartilhar".',
     },
-    "painel-agenda": { alt: "A agenda do painel da Arena Exemplo, com as reservas do dia na Quadra 1." },
+    "painel-agenda": { alt: "A agenda do painel da Arena Exemplo, com as reservas do dia em cada quadra." },
     "painel-horarios": { alt: "Os horários e os preços da Quadra 1 no painel, dia por dia da semana." },
     "painel-camera-lances": {
       alt: "A página da Quadra 1 no painel, com a câmera online, o botão cadastrado e a lista de lances gravados.",

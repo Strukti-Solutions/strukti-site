@@ -12,7 +12,10 @@
 // - AVIF: do PNG bruto (2×), em libaom-av1, still picture, 8 bits yuv420p de
 //   faixa cheia e bt709 (como os stills do hero e do catálogo).
 // - PNG de reserva (navegador sem AVIF): no tamanho da captura (1×), com 256
-//   cores (palettegen/paletteuse sem pontilhado), para pesar pouco.
+//   cores (palettegen/paletteuse sem pontilhado), para pesar pouco. Fora a
+//   folha-qr, que sai em RGB: a mancha do QR desfocado é um degradê de cinza,
+//   que em 256 cores sai em anéis (e, com pontilhado, puxa para o amarelo e o
+//   azul da paleta).
 //
 // Confere o peso de cada arquivo contra o limite e sai com 1 se algum estourar.
 import { spawnSync } from "node:child_process";
@@ -26,15 +29,15 @@ const BRUTOS = resolve(process.argv[2] ?? "brutos");
 const SAIDA = resolve(process.argv[3] ?? join(RAIZ, "public/replay/telas"));
 
 // Tamanho da captura (1×) e limites de peso, por moldura.
-const CELULAR = { largura: 390, altura: 844, crf: 30, limiteAvif: 60_000, limitePng: 120_000 };
-const COMPUTADOR = { largura: 1440, altura: 900, crf: 30, limiteAvif: 100_000, limitePng: 250_000 };
+const CELULAR = { largura: 390, altura: 844, crf: 30, limiteAvif: 60_000, limitePng: 120_000, pngRgb: false };
+const COMPUTADOR = { largura: 1440, altura: 900, crf: 30, limiteAvif: 100_000, limitePng: 250_000, pngRgb: false };
 const TELAS = {
   busca: CELULAR,
   arena: CELULAR,
   "painel-agenda": COMPUTADOR,
   "painel-agenda-celular": CELULAR,
   "painel-horarios": COMPUTADOR,
-  "folha-qr": COMPUTADOR,
+  "folha-qr": { ...COMPUTADOR, pngRgb: true },
 };
 
 function ffmpeg(args) {
@@ -100,14 +103,18 @@ try {
       const caixas = regioes["folha-qr"];
       if (!caixas?.qr || !caixas?.endereco) throw new Error("folha-qr sem as caixas do QR e do endereço em regioes.json");
       const desfocado = join(TEMP, "folha-qr.desfocado.png");
-      // O QR (o svg, com a margem branca de 2 módulos dentro) tem uns 17 px por
-      // módulo no PNG 2×: o raio de 40 em 4 passadas espalha cada módulo por
-      // vários vizinhos, e o código vira uma mancha. O endereço, com 44 px de
-      // altura, vira um borrão com o raio de 20.
+      // Os números abaixo valem para 2 px do PNG por px CSS e crescem junto
+      // com a `escala` do recorte (2,25 no de 27/10/2026). A 2, o QR (o svg,
+      // com a margem branca de 2 módulos dentro) tem uns 17 px por módulo: o
+      // raio de 40 em 4 passadas espalha cada módulo por vários vizinhos, e o
+      // código vira uma mancha. O endereço, com 44 px de altura, vira um
+      // borrão com o raio de 20.
+      const f = (caixas.escala ?? 2) / 2;
+      const px = (n) => Math.round(n * f);
       const { filtro, saida } = filtroDesfoque(
         [
-          { caixa: caixas.qr, margem: 24, raio: 40, borda: 24 },
-          { caixa: caixas.endereco, margem: 16, raio: 20, borda: 14 },
+          { caixa: caixas.qr, margem: px(24), raio: px(40), borda: px(24) },
+          { caixa: caixas.endereco, margem: px(16), raio: px(20), borda: px(14) },
         ],
         w,
         h,
@@ -125,10 +132,12 @@ try {
       "-colorspace", "bt709", "-color_range", "pc",
       avif,
     ]);
+    const reduzir = `scale=${tela.largura}:${tela.altura}:flags=lanczos`;
     ffmpeg([
       "-i", fonte,
-      "-filter_complex",
-      `scale=${tela.largura}:${tela.altura}:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=none`,
+      ...(tela.pngRgb
+        ? ["-vf", `${reduzir},format=rgb24`, "-compression_level", "9"]
+        : ["-filter_complex", `${reduzir},split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=none`]),
       "-frames:v", "1",
       png,
     ]);

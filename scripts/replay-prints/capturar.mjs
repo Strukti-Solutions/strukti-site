@@ -21,6 +21,16 @@
 // 2): o celular 390×844 vira 780×1688 e o computador 1440×900 vira
 // 2880×1800. Mais <saida>/regioes.json com as caixas (em pixels do PNG) do QR
 // e do endereço da folha-qr, que o converter.mjs desfoca.
+//
+// O painel-horarios e a folha-qr são recortes 16:10 da página (a proporção da
+// moldura do computador), ampliados até 2880×1800: no app, o painel é uma
+// coluna de ~608 px no meio dos 1440, e a tela inteira, reduzida na moldura,
+// deixaria o texto ilegível. Recortar não muda nada da tela.
+//
+// Sem --so, tira as telas que a página já usa (busca, arena, painel-horarios
+// e folha-qr). painel-agenda e painel-agenda-celular só com --so: o print da
+// agenda espera reservas pagas pelo sandbox do Asaas (Q25), e o script falha
+// se a área de qualquer print tiver "pagar na arena".
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,11 +51,13 @@ function opcao(nome, padrao) {
 const APP = opcao("app", "http://localhost:3301").replace(/\/$/, "");
 const ENV = opcao("env", "C:/Dev/Camera_Replay/.env.local");
 const SAIDA = resolve(opcao("saida", "brutos"));
-const SO = opcao("so", "")
+// As telas que a página já usa (PRINTS_PRONTOS em src/content/replay.ts).
+const PADRAO = ["busca", "arena", "painel-horarios", "folha-qr"];
+const SO = opcao("so", PADRAO.join(","))
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
-const quer = (nome) => SO.length === 0 || SO.includes(nome);
+const quer = (nome) => SO.includes(nome);
 
 // Só as duas linhas das senhas de teste; o resto do arquivo é ignorado.
 function lerSenhas() {
@@ -212,18 +224,97 @@ try {
     throw new Error(`tempo esgotado: ${rotulo}`);
   }
 
+  // A área do print, em px CSS do documento: a janela inteira.
+  const janela = () => avaliar(`({ x: scrollX, y: scrollY, width: innerWidth, height: innerHeight })`);
+
+  // Os textos que casam com `padrao` (uma regex) e aparecem dentro da `area`.
+  const textosNaArea = (padrao, area) =>
+    avaliar(`(() => {
+      const re = ${padrao};
+      const a = ${JSON.stringify(area)};
+      const achados = [];
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const n = w.currentNode;
+        if (!re.test(n.textContent)) continue;
+        const faixa = document.createRange();
+        faixa.selectNodeContents(n);
+        const dentro = [...faixa.getClientRects()].some((b) => {
+          const topo = b.top + scrollY;
+          const esq = b.left + scrollX;
+          return b.width > 0 && topo < a.y + a.height && topo + b.height > a.y && esq < a.x + a.width && esq + b.width > a.x;
+        });
+        if (dentro) achados.push(n.textContent.trim());
+      }
+      return achados;
+    })()`);
+
+  // Tira o print. `recorte` (opcional): {x, y, width, height} em px CSS do
+  // documento, na proporção da janela; sai ampliado para o tamanho da janela
+  // vezes 2, como os outros. `semTexto`: seletores cujo texto fica fora da
+  // conferência do "localhost" (só o endereço da folha-qr, que é desfocado).
   // O indicador do `next dev` (nextjs-portal) não é tela do app: some do print.
-  async function foto(nome) {
+  async function foto(nome, { recorte, semTexto = [] } = {}) {
     await avaliar(`document.querySelectorAll("nextjs-portal").forEach((e) => e.style.setProperty("display", "none", "important"))`);
-    const visivel = await avaliar(`document.body.innerText`);
-    if (/localhost|127\.0\.0\.1/i.test(visivel) && nome !== "folha-qr") {
-      throw new Error(`${nome}: "localhost" à vista na tela`);
+    // Nenhum "localhost" no texto da página toda, fora o que vai ser desfocado.
+    const visivel = await avaliar(`(() => {
+      let t = document.body.innerText;
+      for (const el of document.querySelectorAll(${JSON.stringify(semTexto.join(",") || ":not(*)")})) t = t.split(el.innerText).join(" ");
+      return t;
+    })()`);
+    if (/localhost|127\.0\.0\.1/i.test(visivel)) throw new Error(`${nome}: "localhost" à vista na tela`);
+    // Q25: o estado de pagamento dos prints vem do sandbox do Asaas; nenhum
+    // print mostra o "pagar na arena" no lugar do pagamento online.
+    const area = recorte ?? (await janela());
+    const naArena = await textosNaArea(String(/pagar na arena/i), area);
+    if (naArena.length) {
+      throw new Error(`${nome}: "${naArena[0]}" na área do print (Q25: só reservas pagas pelo sandbox do Asaas)`);
     }
     await sleep(300);
-    const { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    const params = { format: "png", captureBeyondViewport: false };
+    if (recorte) params.clip = { ...recorte, scale: (await janela()).width / recorte.width };
+    const { data } = await cdp.send("Page.captureScreenshot", params);
     const arquivo = join(SAIDA, `${nome}.png`);
     writeFileSync(arquivo, Buffer.from(data, "base64"));
     console.log(`ok  ${arquivo}`);
+  }
+
+  // Um recorte 16:10 de uma seção do painel (.secao): começa 8 px abaixo da
+  // linha de cima dela (a que a separa da seção anterior), vai até 16 px
+  // abaixo do `seletorFundo` e fica centrado na coluna. A largura é a menor
+  // de uma lista em que a ampliação até 1440 dá pixels inteiros. Falha se o
+  // recorte passar do `limite` (a próxima seção, ou "fim" da página): nada de
+  // outra seção entra no print. Rola a página para o recorte ficar na janela.
+  async function recorteDaSecao(seletorSecao, seletorFundo, limite) {
+    const m = await avaliar(`(() => {
+      const caixa = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) throw new Error("não achei " + sel);
+        const r = el.getBoundingClientRect();
+        return { topo: r.top + scrollY, fundo: r.bottom + scrollY, esq: r.left + scrollX, dir: r.right + scrollX };
+      };
+      const limite = ${JSON.stringify(limite)};
+      return {
+        secao: caixa(${JSON.stringify(seletorSecao)}),
+        fundo: caixa(${JSON.stringify(seletorFundo)}).fundo,
+        limite: limite === "fim" ? document.documentElement.scrollHeight : caixa(limite).topo,
+      };
+    })()`);
+    const y = Math.round(m.secao.topo + 8);
+    const precisa = Math.ceil(m.fundo + 8 - y);
+    // 1440 dividido por cada uma é exato em ponto flutuante: o PNG sai com 2880×1800.
+    const largura = [640, 720, 768, 960, 1152, 1280, 1440].find(
+      (l) => (l * 10) / 16 >= precisa && l >= m.secao.dir - m.secao.esq + 32,
+    );
+    if (!largura) throw new Error(`${seletorSecao}: a seção não cabe num recorte 16:10 da janela`);
+    const altura = (largura * 10) / 16;
+    if (y + altura > m.limite - 2) {
+      throw new Error(`${seletorSecao}: o recorte vai até ${y + altura}, depois de ${limite} (${m.limite})`);
+    }
+    const x = Math.round((m.secao.esq + m.secao.dir) / 2 - largura / 2);
+    await avaliar(`window.scrollTo({ top: ${y} - (innerHeight - ${altura}) / 2, behavior: "instant" })`);
+    await assentar();
+    return { x, y, width: largura, height: altura };
   }
 
   // Rola a página para o elemento ficar a `folga` px do topo da janela.
@@ -305,6 +396,9 @@ try {
     await entrar(EMAIL_DONO, senhas.dono);
 
     // A agenda de hoje, no topo da página: o calendário e as reservas do dia.
+    // Hoje (27/10/2026) o `foto` falha aqui: as reservas do seed são "pagar
+    // na arena", e o passo 2 da página diz "já pago" (Q25). Refazer com
+    // reservas pagas pelo sandbox do Asaas.
     if (quer("painel-agenda")) {
       await ir(`${APP}/painel/reservas`);
       await foto("painel-agenda");
@@ -324,33 +418,41 @@ try {
       const quadra = await idDaQuadra('a[href^="/painel/quadras/"]', "Quadra 1", /\/painel\/quadras\/([^/?#]+)/);
       if (!quadra) throw new Error("não achei a Quadra 1 no painel");
 
-      // O título "QR da arena", o "Imprimir" e a folha inteira. A folha é o
-      // fim da página: a rolagem para no fim, e a borda de baixo do último
-      // cartão de quadra aparece no alto.
+      // Só a seção "QR da arena": o título, o "Imprimir" e a folha inteira,
+      // num recorte que começa abaixo da linha que a separa dos cartões de
+      // quadra (a folha é o fim da página).
       if (quer("folha-qr")) {
-        await rolarPara("#titulo-qr", 64);
-        await foto("folha-qr");
-        // As caixas (em pixels do PNG) que o converter.mjs desfoca: o QR e o endereço.
+        const recorte = await recorteDaSecao("section.secao-qr", ".folha-qr", "fim");
+        await foto("folha-qr", { recorte, semTexto: [".folha-url"] });
+        // As caixas (em pixels do PNG) que o converter.mjs desfoca: o QR e o
+        // endereço. `escala` é quantos pixels do PNG há em 1 px CSS.
+        const escala = (COMPUTADOR.width * ESCALA) / recorte.width;
         regioes["folha-qr"] = await avaliar(`(() => {
+          const r0 = ${JSON.stringify(recorte)};
+          const e = ${escala};
           const caixa = (sel) => {
             const r = document.querySelector(sel).getBoundingClientRect();
-            const x = Math.max(0, Math.floor(r.left * ${ESCALA}));
-            const y = Math.max(0, Math.floor(r.top * ${ESCALA}));
-            return { x, y, w: Math.ceil(r.right * ${ESCALA}) - x, h: Math.ceil(r.bottom * ${ESCALA}) - y };
+            const x = Math.max(0, Math.floor((r.left + scrollX - r0.x) * e));
+            const y = Math.max(0, Math.floor((r.top + scrollY - r0.y) * e));
+            return { x, y, w: Math.ceil((r.right + scrollX - r0.x) * e) - x, h: Math.ceil((r.bottom + scrollY - r0.y) * e) - y };
           };
-          return { qr: caixa(".qr-codigo svg") , endereco: caixa(".folha-url") };
+          return { escala: e, qr: caixa(".qr-codigo svg"), endereco: caixa(".folha-url") };
         })()`);
       }
 
-      // A página da Quadra 1 a partir da seção "Quadra": o nome, as fotos e
-      // "Horários e preços" com os dias da semana e os horários com o preço.
-      // Mais para baixo entraria a seção "Câmera", com a câmera de mentira do
+      // Só a seção "Horários e preços" da Quadra 1: os dias da semana, os
+      // horários com o preço e o "Copiar terça para outros dias…". Ficam de
+      // fora, acima, as fotos (sem R2, o app local diz "Armazenamento de fotos
+      // não configurado.") e, abaixo, a "Câmera", com a câmera de mentira do
       // seed "Offline" (o status de câmera é do print painel-camera-lances,
       // com a câmera da bancada ligada; Q24).
       if (quer("painel-horarios")) {
         await ir(`${APP}/painel/quadras/${quadra}`);
-        await rolarPara("#titulo-quadra", 8);
-        await foto("painel-horarios");
+        const secao = 'section[aria-labelledby="titulo-precos"]';
+        const recorte = await recorteDaSecao(secao, secao, 'section[aria-labelledby="titulo-camera"]');
+        const fora = await textosNaArea(String(/não configurad|offline|fotos da quadra|câmera/i), recorte);
+        if (fora.length) throw new Error(`painel-horarios: "${fora[0]}" dentro do recorte`);
+        await foto("painel-horarios", { recorte });
       }
     }
   }
