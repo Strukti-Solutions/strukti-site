@@ -5443,8 +5443,9 @@ textarea.field__input {
  *     uma sobre a outra e só a do passo ativo à vista; os textos correm no
  *     fluxo, um trecho por passo, todos do mesmo tamanho (a conta do passo
  *     ativo divide a lista em partes iguais). Lado a lado (--lado), com o
- *     palco no meio da janela, ou em pilha (--pilha, no celular em pé), com o
- *     palco embaixo da barra e o texto correndo por baixo dele.
+ *     palco no meio da janela, ou em pilha (--pilha, no celular ou no tablet
+ *     em pé, com toque), com o palco embaixo da barra e o texto correndo por
+ *     baixo dele.
  * A rolagem é sempre a do navegador; nada é segurado.
  */
 .replay-dia {
@@ -5693,20 +5694,26 @@ textarea.field__input {
   width: min(100cqw, calc((100cqh - 20px) * 1440 / 900 + 2px));
 }
 
-/* Em pilha (celular em pé): o palco embaixo da barra, com o fundo da seção
-   (o texto passa por baixo dele), e cada passo do tamanho da faixa de
-   leitura que sobra embaixo. A faixa tem no mínimo 17rem: o texto mais
-   longo a 360 px (~184 px) e, embaixo dele, a faixa do botão flutuante do
-   WhatsApp (56 px + 16 px + respiro), que fica como padding do passo para
-   o botão não cobrir o fim do texto. Num celular baixo, o palco encolhe
-   antes do texto. A linha de leitura do componente fica no meio dessa
-   faixa (medida no navegador, useLinhaEmPilha). */
+/* Em pilha (celular ou tablet em pé, com toque): o palco embaixo da barra,
+   com o fundo da seção (o texto passa por baixo dele), e cada passo do
+   tamanho da faixa de leitura que sobra embaixo. A faixa tem no mínimo
+   17rem: o texto mais longo a 360 px (~184 px) e, embaixo dele, a faixa do
+   botão flutuante do WhatsApp (56 px + 16 px + respiro), que fica como
+   padding do passo para o botão não cobrir o fim do texto. Num celular
+   baixo, o palco encolhe antes do texto. A linha de leitura do componente
+   fica no meio dessa faixa (medida no navegador, useLinhaEmPilha). */
 .replay-dia--pilha {
   --dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - 17rem));
   --dia-passo-h: calc(100svh - var(--dia-barra) - var(--dia-palco-h));
   /* Metade do esmaecimento do pé do palco: o respiro de baixo do palco e o
      de cima de cada passo. */
   --dia-pe: var(--space-3);
+  /* A faixa do botão flutuante do WhatsApp (56 px + 16 px + respiro). */
+  --dia-faixa-whatsapp: calc(56px + var(--space-4) + var(--space-1));
+  /* O último passo passa do fim deste bloco (ver a lista, abaixo): a
+     margem guarda o lugar dele no fluxo, menos a faixa do WhatsApp, que
+     embaixo do último passo é só respiro. */
+  margin-bottom: calc(var(--dia-passo-h) - var(--dia-faixa-whatsapp));
 }
 
 /* O palco gasta o mínimo com o resto (respiros de 8 e 12 px e o indicador
@@ -5760,8 +5767,20 @@ textarea.field__input {
   padding-top: var(--space-2);
 }
 
+/* O palco preso solta quando o pé dele chega ao fim deste bloco
+   (.replay-dia). A margem negativa, da altura de um passo, faz o bloco
+   terminar no topo do último passo: o palco solta no meio da vez do passo
+   6, com o texto dele inteiro logo embaixo, e os dois saem juntos, como o
+   palco e o passo 1 entram. Sem ela, o texto do passo 6 passava por baixo
+   do palco, e o palco ficava preso sobre uma faixa vazia (~200 px a
+   390 × 844, revisão da B7). A conta do passo ativo (o useScroll) mede a
+   própria lista, que não muda; o lugar do último passo no fluxo é a margem
+   do bloco (acima). Com o texto maior que a faixa (fonte maior, WCAG
+   1.4.12), o passo cresce, e o palco solta um pouco mais tarde, sobre o
+   começo do último texto. */
 .replay-dia--pilha .replay-dia__passos {
   grid-row: 2;
+  margin-bottom: calc(-1 * var(--dia-passo-h));
 }
 
 /* O texto no alto do passo: quando o passo entra (o topo dele na linha de
@@ -5769,7 +5788,7 @@ textarea.field__input {
 .replay-dia--pilha .replay-dia__passo {
   align-content: start;
   padding-top: var(--dia-pe);
-  padding-bottom: calc(56px + var(--space-4) + var(--space-1));
+  padding-bottom: var(--dia-faixa-whatsapp);
 }
 
 /* O celular em pilha tem no mínimo 150 px de largura: abaixo disso, o print
