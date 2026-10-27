@@ -13,15 +13,21 @@ import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue 
 import { useCanAnimate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { CartaoLoop } from "@/components/catalogo/CartaoLoop";
-import { useModoPresoLiberado, type Modo } from "./useModoPresoLiberado";
 
 /** Quem age no passo: o jogador (no celular) ou o dono (no painel). */
 export type LadoDoPasso = "jogador" | "dono";
 
+/**
+ * O modo do palco: parado (a versão completa, sem trecho preso), preso lado
+ * a lado ou preso em pilha.
+ */
+export type Modo = "parado" | "lado" | "pilha";
+
 /** Um passo de "Um dia na arena", com o texto e a tela já montados no servidor. */
 export interface PassoDoPalco {
   id: string;
-  lado: LadoDoPasso;
+  /** Quem age; `null` num passo que não acende nenhum lado ("O jogo acontece"). */
+  lado: LadoDoPasso | null;
   /** O título (h3, com o id `tituloId`) e o texto do passo. */
   texto: ReactNode;
   /** O id do título do passo, que dá nome à tela dele (ver `DiaNaArenaPalco`). */
@@ -46,16 +52,52 @@ export function passoAtivo(progresso: number, total: number): number {
 }
 
 /**
- * Onde o palco prende (o resto fica parado, como sem JavaScript): com pelo
- * menos 600 px de altura, lado a lado a partir de 1024 px e em pilha (no
- * celular em pé, a tela em cima e o texto embaixo) abaixo disso. Mais baixo
- * (celular deitado, zoom de 200% a 400%), o palco preso comeria a leitura ou
- * a tela ficaria pequena demais: fica a versão parada. As regras de layout
- * de cada modo estão em globals.css ("Um dia na arena"), pela classe, e não
- * repetem estas consultas.
+ * O passo ativo depois de uma mudança do progresso, com uma folga para quem
+ * sobe (em fração de um passo). Descendo, o passo seguinte vira o ativo
+ * quando o topo dele cruza a linha de leitura (`passoAtivo`); subindo, o
+ * anterior só volta a ser o ativo quando o topo do passo que era o ativo
+ * desce `folga` passo abaixo da linha (sem folga, assim que ele desce da
+ * linha). Em pilha, a folga de meio passo leva a troca de quem sobe para
+ * quando o passo anterior enche a faixa de leitura embaixo do palco, com o
+ * título à vista, como na troca de quem desce (sem ela, o título do passo
+ * que voltava a ser o ativo ficava atrás do palco: revisão da B7). No meio
+ * da folga, nada troca, e ir e voltar um pouco perto da linha não pisca o
+ * palco.
  */
-export const CONSULTA_LADO_A_LADO = "(min-width: 1024px) and (min-height: 600px)";
-export const CONSULTA_EM_PILHA = "(max-width: 1023.98px) and (min-height: 600px)";
+export function proximoPassoAtivo(atual: number, progresso: number, total: number, folga = 0): number {
+  const descendo = passoAtivo(progresso, total);
+  const subindo = passoAtivo(progresso + folga / total, total);
+  if (atual < descendo) return descendo;
+  if (atual > subindo) return subindo;
+  return atual;
+}
+
+/**
+ * Onde o palco prende (o resto fica parado, como sem JavaScript): com
+ * JavaScript (`scripting: enabled`), com movimento e com pelo menos 600 px
+ * de altura, lado a lado a partir de 1024 px e em pilha (no celular ou no
+ * tablet em pé, a tela em cima e o texto embaixo) abaixo disso. Mais baixo
+ * (celular deitado, zoom de 200% a 400%), o palco preso comeria a leitura ou
+ * a tela ficaria pequena demais: fica a versão parada.
+ *
+ * Em pilha, só com o toque como ponteiro principal (`pointer: coarse`). Cada
+ * passo tem só a faixa embaixo do palco (uns 370 a 390 px a 768 × 1024 e a
+ * 960 × 1080), e o Page Down e o Espaço rolam ~0,875 da janela: numa janela
+ * estreita com mouse e teclado (a janela do Windows na metade da tela,
+ * 1440 × 900 com zoom de 150%), cada tecla pulava um passo, e o texto dele
+ * passava escondido sob o palco (revisão da B7). Ali fica a versão parada,
+ * que é completa.
+ *
+ * São as mesmas strings dos blocos `@media` do modo preso em globals.css
+ * ("Um dia na arena"; o teste confere): o layout de cada modo é o do CSS,
+ * já na 1ª pintura, e o componente lê as mesmas consultas para saber o modo
+ * em que está. Num navegador sem o recurso `scripting`, a consulta não casa
+ * nem no CSS nem aqui: fica a versão parada.
+ */
+export const CONSULTA_LADO_A_LADO =
+  "(scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 600px)";
+export const CONSULTA_EM_PILHA =
+  "(scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 1023.98px) and (min-height: 600px) and (pointer: coarse)";
 
 /**
  * A linha de leitura (o ponto da janela em que um passo vira o ativo), para
@@ -64,6 +106,14 @@ export const CONSULTA_EM_PILHA = "(max-width: 1023.98px) and (min-height: 600px)
  * no navegador (`useLinhaEmPilha`); antes da medida, ~80% da altura.
  */
 const LINHA_DE_LEITURA = { lado: "50%", pilha: "80%" } as const;
+
+/**
+ * A folga de quem sobe (`proximoPassoAtivo`): lado a lado, nenhuma (a coluna
+ * de texto tem a janela toda, e o texto do passo que volta já está à vista);
+ * em pilha, meio passo (a metade da faixa de leitura que fica embaixo da
+ * linha).
+ */
+const FOLGA_DE_QUEM_SOBE: Record<Modo, number> = { parado: 0, lado: 0, pilha: 0.5 };
 
 type Linha = `${number}%` | `${number}px`;
 
@@ -75,8 +125,8 @@ type Linha = `${number}%` | `${number}px`;
  * ficava sob o palco a 390 × 844 e o fim do texto, sob o botão do WhatsApp
  * a 360 × 640. No meio da faixa, quando o passo está no meio da vez dele, o
  * texto todo fica à vista entre o palco e o botão (a faixa tem altura para
- * isso: globals.css, `.replay-dia--pilha`). Mede de novo a cada resize (girar
- * o celular, a barra do navegador que some ou volta).
+ * isso: globals.css, bloco do modo em pilha). Mede de novo a cada resize
+ * (girar o celular, a barra do navegador que some ou volta).
  */
 function useLinhaEmPilha(palco: RefObject<HTMLElement | null>, ativa: boolean): Linha {
   const [linha, setLinha] = useState<Linha>(LINHA_DE_LEITURA.pilha);
@@ -144,7 +194,16 @@ function IconeDoLado({ lado }: { lado: LadoDoPasso }) {
 
 type Estado = "antes" | "ativo" | "depois";
 
-/** A marca de um passo no trilho do lado dele: enche com a rolagem do trecho do passo. */
+/**
+ * A coluna da marca e do número do 1º passo no indicador: as duas primeiras
+ * são o desenho e o rótulo de cada trilho (globals.css).
+ */
+const COLUNA_DA_1A_MARCA = 3;
+
+/**
+ * A marca de um passo no trilho do lado dele (sem lado, entre os dois
+ * trilhos): enche com a rolagem do trecho do passo.
+ */
 function Marca({
   i,
   total,
@@ -154,16 +213,16 @@ function Marca({
 }: {
   i: number;
   total: number;
-  lado: LadoDoPasso;
+  lado: LadoDoPasso | null;
   estado: Estado | undefined;
   progresso: MotionValue<number>;
 }) {
   const cheia = useTransform(progresso, [i / total, (i + 1) / total], [0, 1]);
-  const coluna = { gridColumn: i + 2 };
+  const coluna = { gridColumn: i + COLUNA_DA_1A_MARCA };
 
   return (
     <>
-      <span className="replay-dia__marca" data-lado={lado} data-estado={estado} style={coluna}>
+      <span className="replay-dia__marca" data-lado={lado ?? undefined} data-estado={estado} style={coluna}>
         <motion.span className="replay-dia__marca-cheia" style={{ scaleX: cheia }} />
       </span>
       <span className="replay-dia__marca-numero" data-estado={estado} style={coluna}>
@@ -178,21 +237,36 @@ function Marca({
  * Q14; plano, Tarefa B7): a tela de cada passo troca conforme a rolagem,
  * alternando jogador e dono.
  *
- * Com movimento, montado e com altura para isso (`CONSULTA_*`), o palco fica
+ * Com JavaScript, movimento e altura para isso (`CONSULTA_*`), o palco fica
  * preso (`position: sticky`) e a rolagem é a do navegador: os textos dos
- * passos correm ao lado (no computador) ou embaixo dele (no celular em pé),
- * um trecho por passo, e o passo cuja faixa cruza a linha de leitura é o
- * ativo (`passoAtivo` sobre o progresso do `useScroll` na lista). Nada segura
- * a rolagem nem pula passo: o texto de todos fica no fluxo, sempre à vista
- * quando chega a vez dele. O estado só muda na troca de passo (o progresso
- * fica num motion value, que também enche a marca do indicador sem render).
+ * passos correm ao lado (no computador) ou embaixo dele (no celular ou no
+ * tablet em pé, com toque), um trecho por passo, e o passo cuja faixa cruza a
+ * linha de leitura é o ativo (`passoAtivo` sobre o progresso do `useScroll`
+ * na lista; em pilha, com uma folga para quem sobe, `proximoPassoAtivo`).
+ * Nada segura a rolagem nem pula passo: o texto de todos fica no fluxo,
+ * sempre à vista quando chega a vez dele. Só o Page Down e o Espaço rolam
+ * mais que um passo: lado a lado, a tela de um passo pode passar sem
+ * aparecer (o texto fica à vista na coluna); em pilha, o texto passaria sob
+ * o palco, e por isso a pilha é só com toque (`CONSULTA_EM_PILHA`; o tablet
+ * em pé com toque e teclado é o limite conhecido, aceito pelo Thiago em
+ * 27/10/2026). O estado só muda na troca de passo (o progresso fica num
+ * motion value, que também enche a marca do indicador sem render).
  *
- * Parado (no servidor, sem JavaScript, com movimento reduzido ou sem altura),
- * a mesma árvore (ADR-004) mostra os 6 passos e as 6 telas de uma vez, cada
- * tela no seu palco ao lado do texto (computador) ou logo acima dele
- * (celular), sem trecho preso: só a classe muda. O modo preso só entra com a
- * seção abaixo da janela (`useModoPresoLiberado`): a troca não desloca quem
- * chega por uma âncora ou recarrega no meio da página.
+ * O layout de cada modo é o do CSS (globals.css, "Um dia na arena"), pelas
+ * mesmas consultas, e nasce na 1ª pintura, antes da hidratação (decisão do
+ * Thiago de 27/10/2026): quem recarrega no meio da seção ou chega por uma
+ * âncora acha o mesmo layout de antes, e o navegador repõe a rolagem sozinho,
+ * no mesmo passo. O componente lê as mesmas consultas (`data-modo`, só nos
+ * modos presos) e, depois de montar (ADR-004), marca o passo ativo
+ * (`data-estado`), o lado de quem age e o loop do botão; até lá, o CSS
+ * mostra a 1ª tela. Se o JavaScript não chegar a rodar com ele ligado (o
+ * arquivo não carrega), fica a 1ª tela no palco, com o texto dos 6 passos.
+ *
+ * Fora das consultas (sem JavaScript, num navegador sem o recurso
+ * `scripting`, com movimento reduzido, sem altura ou numa janela estreita com
+ * mouse e teclado), a mesma árvore (ADR-004) mostra os 6 passos e as 6 telas
+ * de uma vez, cada tela no seu palco ao lado do texto (computador) ou logo
+ * acima dele (celular), sem trecho preso.
  *
  * Na árvore, os 6 textos vêm antes das 6 telas (a lista, depois o palco
  * único do modo preso; mudar a ordem quebraria o palco). Na versão parada,
@@ -200,18 +274,23 @@ function Marca({
  * textos e depois as telas; por isso cada tela é um grupo com o nome do
  * título do passo (`aria-labelledby`), e quem a ouve sabe de qual passo ela é.
  *
- * O indicador (os 6 passos em dois trilhos, o do jogador e o do dono, com o
- * lado ativo aceso) e a luz do palco, que anda para o lado de quem age, são
- * decorativos: o texto de cada passo diz quem faz o quê.
+ * O indicador (os 6 passos em dois trilhos, o do jogador e o do dono, com os
+ * rótulos aprovados e o lado ativo aceso) e a luz do palco, que anda para o
+ * lado de quem age, são decorativos: o texto de cada passo diz quem faz o
+ * quê. Num passo sem lado ("O jogo acontece"), nenhum lado acende.
  */
-export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] }) {
+export function DiaNaArenaPalco({
+  passos,
+  lados,
+}: {
+  passos: readonly PassoDoPalco[];
+  /** Os rótulos dos dois trilhos do indicador (docs/landing-copy.md §10.4). */
+  lados: Readonly<Record<LadoDoPasso, string>>;
+}) {
   const animar = useCanAnimate();
   const ladoALado = useSyncExternalStore(assinarLado, lerLado, noServidor);
   const emPilha = useSyncExternalStore(assinarPilha, lerPilha, noServidor);
-  const raiz = useRef<HTMLDivElement>(null);
-  const pedido: Modo = !animar ? "parado" : ladoALado ? "lado" : emPilha ? "pilha" : "parado";
-  const liberado = useModoPresoLiberado(raiz, pedido);
-  const modo: Modo = liberado ? pedido : "parado";
+  const modo: Modo = !animar ? "parado" : ladoALado ? "lado" : emPilha ? "pilha" : "parado";
   const preso = modo !== "parado";
 
   const lista = useRef<HTMLOListElement>(null);
@@ -223,25 +302,17 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
   const [ativo, setAtivo] = useState(0);
   const ativoAgora = useRef(0);
   useMotionValueEvent(scrollYProgress, "change", (progresso) => {
-    const i = passoAtivo(progresso, passos.length);
+    const i = proximoPassoAtivo(ativoAgora.current, progresso, passos.length, FOLGA_DE_QUEM_SOBE[modo]);
     if (i === ativoAgora.current) return;
     ativoAgora.current = i;
     setAtivo(i);
   });
 
   const estado = (i: number): Estado => (i < ativo ? "antes" : i === ativo ? "ativo" : "depois");
-  const ladoAtivo = preso ? passos[ativo]?.lado : undefined;
+  const ladoAtivo = (preso && passos[ativo]?.lado) || undefined;
 
   return (
-    <div
-      ref={raiz}
-      className={cn(
-        "replay-dia",
-        preso && "replay-dia--preso",
-        modo === "lado" && "replay-dia--lado",
-        modo === "pilha" && "replay-dia--pilha",
-      )}
-    >
+    <div className="replay-dia" data-modo={preso ? modo : undefined}>
       {/* `role="list"`: na versão parada a lista é `display: contents`, e o
           Safari tira a semântica de lista de quem perde a caixa. */}
       <ol ref={lista} className="replay-dia__passos" role="list">
@@ -249,7 +320,7 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
           <li
             key={passo.id}
             className="replay-dia__passo"
-            data-lado={passo.lado}
+            data-lado={passo.lado ?? undefined}
             data-estado={preso ? estado(i) : undefined}
             style={linhas(i, "passo")}
           >
@@ -264,6 +335,8 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
 
       <div ref={palco} className="replay-dia__palco">
         <div className="palco replay-dia__vitrine" data-lado={ladoAtivo}>
+          {/* A luz vem antes das telas: o CSS mostra a 1ª tela, logo depois
+              dela, enquanto o JavaScript não marca o passo ativo. */}
           <span className="palco__luz replay-dia__luz" aria-hidden="true" />
           {passos.map((passo, i) => (
             <div
@@ -271,7 +344,7 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
               className={cn("palco replay-dia__tela", passo.render && "replay-dia__tela--render")}
               role="group"
               aria-labelledby={passo.tituloId}
-              data-lado={passo.lado}
+              data-lado={passo.lado ?? undefined}
               data-estado={preso ? estado(i) : undefined}
               style={linhas(i, "tela")}
             >
@@ -285,6 +358,12 @@ export function DiaNaArenaPalco({ passos }: { passos: readonly PassoDoPalco[] })
         <div className="replay-dia__indicador" data-lado={ladoAtivo} aria-hidden="true">
           <IconeDoLado lado="jogador" />
           <IconeDoLado lado="dono" />
+          <span className="replay-dia__rotulo" data-lado="jogador">
+            {lados.jogador}
+          </span>
+          <span className="replay-dia__rotulo" data-lado="dono">
+            {lados.dono}
+          </span>
           <span className="replay-dia__trilho" data-lado="jogador" />
           <span className="replay-dia__trilho" data-lado="dono" />
           {passos.map((passo, i) => (

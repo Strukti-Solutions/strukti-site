@@ -11,17 +11,14 @@ const TAMANHOS_ARTE = "(min-width: 1024px) 640px, 100vw";
 
 /**
  * Quem age em cada passo (spec Q14: alternando jogador e dono; as fontes de
- * cada passo nas notas de docs/landing-copy.md §10.4). "O jogo acontece" é
- * do dono: a tela é a folha do QR, que ele imprime pelo painel, e a nota de
- * §10.4 dá ao passo a fonte Dono ("imprime a folha com o QR da arena"). No
- * texto, quem lê o QR é o jogador que espera; a revisão da B7 (27/10/2026)
- * deixou para o Thiago confirmar se o passo fica do dono, vira do jogador ou
- * fica sem lado aceso (pergunta registrada no plano, Tarefa B9).
+ * cada passo nas notas de docs/landing-copy.md §10.4). "O jogo acontece" não
+ * acende nenhum lado (`null`; decisão do Thiago de 27/10/2026, pergunta (1)
+ * da revisão da B7): o time joga, quem espera lê o QR, e a folha é do dono.
  */
-const LADO: Record<PassoDia["id"], LadoDoPasso> = {
+const LADO: Record<PassoDia["id"], LadoDoPasso | null> = {
   reserva: "jogador",
   agenda: "dono",
-  jogo: "dono",
+  jogo: null,
   botao: "jogador",
   lance: "jogador",
   painel: "dono",
@@ -85,10 +82,10 @@ function TelaDoPasso({ tela }: { tela: PassoDia["tela"] }) {
  * título, a introdução e o título e o texto dos 6 passos saem daqui, inteiros
  * no HTML do servidor (Review Focus 3); a troca das telas com a rolagem é do
  * `DiaNaArenaPalco` (cliente), que recebe o texto e a tela de cada passo já
- * montados.
+ * montados, e os rótulos dos dois trilhos do indicador.
  */
 export function DiaNaArena() {
-  const { titulo, intro, passos } = replayContent.diaNaArena;
+  const { titulo, intro, passos, lados } = replayContent.diaNaArena;
 
   return (
     <section id="dia-na-arena" className="section surface-space" aria-labelledby="dia-titulo">
@@ -101,6 +98,7 @@ export function DiaNaArena() {
         </Reveal>
 
         <DiaNaArenaPalco
+          lados={lados}
           passos={passos.map((passo) => ({
             id: passo.id,
             lado: LADO[passo.id],

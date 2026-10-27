@@ -11,12 +11,15 @@ import { replayContent } from "@/content/replay";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { DiaNaArena } from "./DiaNaArena";
 import { CONSULTA_EM_PILHA, CONSULTA_LADO_A_LADO, passoAtivo, proximoPassoAtivo } from "./DiaNaArenaPalco";
-import { CHAVE_ROLAGEM } from "./useModoPresoLiberado";
 
 /*
  * "Um dia na arena" guiado pela rolagem (plano 2026-10-26, Tarefa B7; spec
  * §5.4 e Q8/Q14). O texto é o de `replayContent.diaNaArena`
- * (docs/landing-copy.md §10.4, aprovado em 27/10/2026).
+ * (docs/landing-copy.md §10.4, aprovado em 27/10/2026). O layout de cada
+ * modo é o do CSS, pelas mesmas consultas do componente (conferido no
+ * arquivo, no fim deste teste); aqui, o que o componente faz com elas: o
+ * modo que ele usa (`data-modo`), o passo ativo (`data-estado`), o lado de
+ * quem age (`data-lado`) e o loop do botão.
  */
 
 // O jsdom não tem layout (tudo mede 0): o progresso da rolagem vem na mão,
@@ -44,27 +47,14 @@ vi.mock("motion/react", async (importOriginal) => {
   };
 });
 
-// Onde a sequência está em relação à janela (o topo dela, em px; a janela
-// do jsdom tem 768 px). O modo preso só entra com ela inteira abaixo da
-// janela; por padrão, ela está lá (quem abre a página no topo).
-const ABAIXO_DA_JANELA = 2000;
-const posicao = { topo: ABAIXO_DA_JANELA };
-function caixa(topo: number): DOMRect {
-  return { x: 0, y: topo, top: topo, left: 0, right: 0, bottom: topo, width: 0, height: 0, toJSON: () => ({}) };
-}
+const { titulo, intro, passos, lados } = replayContent.diaNaArena;
 
-/** Põe a sequência em `topo` e avisa como a rolagem do navegador avisaria. */
-function moverSecaoPara(topo: number) {
-  posicao.topo = topo;
-  act(() => {
-    window.dispatchEvent(new Event("scroll"));
-  });
-}
-
-const { titulo, intro, passos } = replayContent.diaNaArena;
-
-/** Quem age em cada passo, na ordem (Q14: alternando jogador e dono; notas de §10.4). */
-const LADOS = ["jogador", "dono", "dono", "jogador", "jogador", "dono"];
+/**
+ * Quem age em cada passo, na ordem (Q14: alternando jogador e dono; notas de
+ * §10.4). O passo 3, "O jogo acontece", não acende nenhum lado (decisão do
+ * Thiago de 27/10/2026): sem `data-lado`.
+ */
+const LADOS = ["jogador", "dono", null, "jogador", "jogador", "dono"];
 
 function rolarPara(progresso: number) {
   act(() => {
@@ -97,6 +87,11 @@ function stubMatchMediaCom(casa: (query: string) => boolean) {
   );
 }
 
+/** O modo que o componente usa (`lado` ou `pilha`), ou `null` (parado). */
+function modo(container: ParentNode) {
+  return container.querySelector(".replay-dia")?.getAttribute("data-modo") ?? null;
+}
+
 function telas(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>(".replay-dia__tela")];
 }
@@ -117,11 +112,6 @@ let play: MockInstance<HTMLMediaElement["play"]>;
 beforeEach(() => {
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-  posicao.topo = ABAIXO_DA_JANELA;
-  const real = HTMLElement.prototype.getBoundingClientRect;
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains("replay-dia") ? caixa(posicao.topo) : real.call(this);
-  });
 });
 
 afterEach(() => {
@@ -170,7 +160,7 @@ describe("proximoPassoAtivo", () => {
 });
 
 describe("Um dia na arena", () => {
-  it("sem JavaScript: o título, a introdução e os 6 passos inteiros no HTML do servidor, sem o modo preso nem <video>", () => {
+  it("sem JavaScript: o título, a introdução e os 6 passos inteiros no HTML do servidor, sem o modo do componente nem <video>", () => {
     const html = renderToString(<DiaNaArena />);
     const raiz = document.createElement("div");
     raiz.innerHTML = html;
@@ -181,7 +171,7 @@ describe("Um dia na arena", () => {
     );
     expect(faltando).toEqual([]);
     expect(raiz.querySelectorAll("ol > li")).toHaveLength(6);
-    expect(raiz.querySelector(".replay-dia--preso")).toBeNull();
+    expect(raiz.querySelector("[data-modo]")).toBeNull();
     expect(raiz.querySelector("[data-estado]")).toBeNull();
     expect(html).not.toContain("<video");
   });
@@ -200,7 +190,7 @@ describe("Um dia na arena", () => {
     });
   });
 
-  it("alterna jogador e dono (Q14): o lado de cada passo marcado no passo e na tela", () => {
+  it("alterna jogador e dono (Q14): o lado de cada passo marcado no passo e na tela; o passo 3 sem lado", () => {
     const { container } = render(<DiaNaArena />);
 
     expect(itens().map((item) => item.getAttribute("data-lado"))).toEqual(LADOS);
@@ -231,8 +221,7 @@ describe("Um dia na arena", () => {
     stubMatchMedia({ reduzido: true, lado: true, pilha: true });
     const { container } = render(<DiaNaArena />);
 
-    const dia = container.querySelector(".replay-dia")!;
-    expect(dia.classList.contains("replay-dia--preso")).toBe(false);
+    expect(modo(container)).toBeNull();
     expect(itens()).toHaveLength(6);
     const seis = telas(container);
     expect(seis).toHaveLength(6);
@@ -252,16 +241,14 @@ describe("Um dia na arena", () => {
     stubMatchMedia({ lado: false, pilha: false });
     const { container } = render(<DiaNaArena />);
 
-    expect(container.querySelector(".replay-dia--preso")).toBeNull();
+    expect(modo(container)).toBeNull();
   });
 
   it("no computador: o modo preso lado a lado, com o passo 1 ativo e a tela dele à vista", () => {
     stubMatchMedia({ lado: true });
     const { container } = render(<DiaNaArena />);
 
-    const dia = container.querySelector(".replay-dia")!;
-    expect(dia.classList.contains("replay-dia--preso")).toBe(true);
-    expect(dia.classList.contains("replay-dia--lado")).toBe(true);
+    expect(modo(container)).toBe("lado");
     expect(telas(container).map((tela) => tela.getAttribute("data-estado"))).toEqual([
       "ativo",
       "depois",
@@ -276,43 +263,49 @@ describe("Um dia na arena", () => {
     stubMatchMedia({ pilha: true });
     const { container } = render(<DiaNaArena />);
 
-    const dia = container.querySelector(".replay-dia")!;
-    expect(dia.classList.contains("replay-dia--preso")).toBe(true);
-    expect(dia.classList.contains("replay-dia--pilha")).toBe(true);
+    expect(modo(container)).toBe("pilha");
   });
 
   // O modo de cada janela pelas consultas de verdade (CONSULTA_*), avaliadas
-  // numa janela de mentira (o jsdom não tem matchMedia). Em pilha, só com
-  // toque: numa janela estreita com mouse e teclado, o Page Down e o Espaço
-  // (~0,875 da janela) pulavam passos, com o texto deles sob o palco
+  // numa janela de mentira (o jsdom não tem matchMedia). As consultas são as
+  // mesmas do CSS: o modo do componente é sempre o do layout. Em pilha, só
+  // com toque: numa janela estreita com mouse e teclado, o Page Down e o
+  // Espaço (~0,875 da janela) pulavam passos, com o texto deles sob o palco
   // (revisão da B7, medido a 768 × 1024 e a 960 × 1080).
   describe("o modo de cada janela", () => {
     interface Janela {
       largura: number;
       altura: number;
       ponteiro: "coarse" | "fine";
+      /** `null`: um navegador sem o recurso `scripting` (a consulta não casa). */
+      scripting?: "enabled" | "none" | null;
+      movimento?: "no-preference" | "reduce";
     }
-    const CONSULTAS = [CONSULTA_LADO_A_LADO, CONSULTA_EM_PILHA];
-    /** Uma consulta `(recurso: valor) and ...` na janela; as outras (movimento reduzido) não casam. */
-    const casa = (janela: Janela) => (consulta: string) =>
-      CONSULTAS.includes(consulta) &&
-      consulta.split(" and ").every((parte) => {
-        const [, recurso, valor = ""] = /^\(([\w-]+):\s*([\w.]+)\)$/.exec(parte.trim()) ?? [];
-        switch (recurso) {
-          case "min-width":
-            return janela.largura >= parseFloat(valor);
-          case "max-width":
-            return janela.largura <= parseFloat(valor);
-          case "min-height":
-            return janela.altura >= parseFloat(valor);
-          case "max-height":
-            return janela.altura <= parseFloat(valor);
-          case "pointer":
-            return janela.ponteiro === valor;
-          default:
-            throw new Error(`consulta sem suporte neste teste: ${parte}`);
-        }
-      });
+    /** Uma consulta `(recurso: valor) and ...` na janela. */
+    const casa =
+      ({ scripting = "enabled", movimento = "no-preference", ...janela }: Janela) =>
+      (consulta: string) =>
+        consulta.split(" and ").every((parte) => {
+          const [, recurso, valor = ""] = /^\(([\w-]+):\s*([\w.-]+)\)$/.exec(parte.trim()) ?? [];
+          switch (recurso) {
+            case "min-width":
+              return janela.largura >= parseFloat(valor);
+            case "max-width":
+              return janela.largura <= parseFloat(valor);
+            case "min-height":
+              return janela.altura >= parseFloat(valor);
+            case "max-height":
+              return janela.altura <= parseFloat(valor);
+            case "pointer":
+              return janela.ponteiro === valor;
+            case "scripting":
+              return scripting === valor;
+            case "prefers-reduced-motion":
+              return movimento === valor;
+            default:
+              throw new Error(`consulta sem suporte neste teste: ${parte}`);
+          }
+        });
 
     it.each([
       ["celular em pé (390 × 844, toque)", "pilha", { largura: 390, altura: 844, ponteiro: "coarse" }],
@@ -324,43 +317,50 @@ describe("Um dia na arena", () => {
       ["celular deitado (844 × 390, toque)", "parado", { largura: 844, altura: 390, ponteiro: "coarse" }],
       ["computador (1440 × 900, mouse)", "lado", { largura: 1440, altura: 900, ponteiro: "fine" }],
       ["tablet deitado (1024 × 768, toque)", "lado", { largura: 1024, altura: 768, ponteiro: "coarse" }],
-    ] as const)("%s: %s", (_janela, modo, janela) => {
+      [
+        "computador com movimento reduzido",
+        "parado",
+        { largura: 1440, altura: 900, ponteiro: "fine", movimento: "reduce" },
+      ],
+      [
+        "celular em pé com movimento reduzido",
+        "parado",
+        { largura: 390, altura: 844, ponteiro: "coarse", movimento: "reduce" },
+      ],
+      ["computador sem o recurso scripting", "parado", { largura: 1440, altura: 900, ponteiro: "fine", scripting: null }],
+      [
+        "celular em pé sem o recurso scripting",
+        "parado",
+        { largura: 390, altura: 844, ponteiro: "coarse", scripting: null },
+      ],
+    ] as const)("%s: %s", (_janela, esperado, janela) => {
       stubMatchMediaCom(casa(janela));
       const { container } = render(<DiaNaArena />);
 
-      const dia = container.querySelector(".replay-dia")!;
-      expect(dia.classList.contains("replay-dia--preso")).toBe(modo !== "parado");
-      expect(dia.classList.contains("replay-dia--pilha")).toBe(modo === "pilha");
-      expect(dia.classList.contains("replay-dia--lado")).toBe(modo === "lado");
+      expect(modo(container)).toBe(esperado === "parado" ? null : esperado);
     });
   });
 
-  describe("a troca de modo não desloca quem já está na seção ou abaixo dela", () => {
-    const preso = (container: HTMLElement) => container.querySelector(".replay-dia--preso") !== null;
-
-    it("com a seção à vista ao montar (recarregou no meio), fica parada; prende quando ela sai da janela por baixo", () => {
-      stubMatchMedia({ lado: true });
-      posicao.topo = 100;
-      const { container } = render(<DiaNaArena />);
-
-      expect(preso(container)).toBe(false);
-      moverSecaoPara(-400);
-      expect(preso(container)).toBe(false);
-      moverSecaoPara(ABAIXO_DA_JANELA);
-      expect(preso(container)).toBe(true);
-    });
-
-    it("com a seção acima da janela (quem chega abaixo dela), fica parada enquanto ela não passar para baixo", () => {
+  // O layout preso nasce na 1ª pintura, pelo CSS (decisão do Thiago de
+  // 27/10/2026): recarregar no meio da seção ou chegar por uma âncora acha o
+  // mesmo layout de antes, e o navegador repõe a rolagem sozinho. O
+  // componente não espera a seção sair da janela nem guarda a posição.
+  describe("o modo preso não espera a rolagem nem guarda a posição", () => {
+    it("com a seção à vista ao montar (recarregou no meio dela), já usa o modo preso", () => {
       stubMatchMedia({ pilha: true });
-      posicao.topo = -3000;
+      const real = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const topo = 100;
+        return this.classList.contains("replay-dia")
+          ? ({ x: 0, y: topo, top: topo, left: 0, right: 0, bottom: topo, width: 0, height: 0 } as DOMRect)
+          : real.call(this);
+      });
       const { container } = render(<DiaNaArena />);
 
-      expect(preso(container)).toBe(false);
-      moverSecaoPara(-2500);
-      expect(preso(container)).toBe(false);
+      expect(modo(container)).toBe("pilha");
     });
 
-    it("com uma âncora para depois dela (/replay#vantagens), espera a rolagem até a âncora passar pela seção", () => {
+    it("com uma âncora para depois dela na URL (/replay#vantagens), já usa o modo preso", () => {
       stubMatchMedia({ lado: true });
       const raiz = document.body.appendChild(document.createElement("div"));
       const alvo = document.body.appendChild(document.createElement("section"));
@@ -369,197 +369,35 @@ describe("Um dia na arena", () => {
 
       try {
         const { container } = render(<DiaNaArena />, { container: raiz });
-        // Ao montar, a rolagem suave até a âncora ainda não saiu do topo.
-        expect(preso(container)).toBe(false);
-        moverSecaoPara(1500);
-        expect(preso(container)).toBe(false);
-        // Passou pela seção e chegou à âncora: a seção fica parada.
-        moverSecaoPara(-2000);
-        expect(preso(container)).toBe(false);
-        // A pessoa volta para cima da seção: aí ela prende, fora da tela.
-        moverSecaoPara(ABAIXO_DA_JANELA);
-        expect(preso(container)).toBe(true);
+        expect(modo(container)).toBe("lado");
       } finally {
         window.history.replaceState(null, "", window.location.pathname);
         alvo.remove();
       }
     });
 
-    it("uma âncora para antes da seção (ou para ela mesma) não segura o modo preso", () => {
-      stubMatchMedia({ lado: true });
-      const antes = document.body.appendChild(document.createElement("section"));
-      antes.id = "pacote";
-      const raiz = document.body.appendChild(document.createElement("div"));
-      window.history.replaceState(null, "", "#pacote");
-
-      try {
-        const { container } = render(<DiaNaArena />, { container: raiz });
-        expect(preso(container)).toBe(true);
-      } finally {
-        window.history.replaceState(null, "", window.location.pathname);
-        antes.remove();
-      }
-    });
-
-    describe("recarregar e voltar no histórico", () => {
-      let scrollTo: MockInstance<(opcoes?: ScrollToOptions) => void>;
-      /** A navegação que carregou o documento: o tipo e a URL (por padrão, esta página). */
-      const navegacao = (type: NavigationTimingType, url = window.location.href) =>
-        vi
-          .spyOn(performance, "getEntriesByType")
-          .mockReturnValue([{ type, name: url } as unknown as PerformanceNavigationTiming]);
-      beforeEach(() => {
-        navegacao("reload");
-        Object.defineProperty(document, "readyState", { value: "interactive", configurable: true });
-        scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {}) as unknown as typeof scrollTo;
-      });
-      afterEach(() => {
-        delete (document as { readyState?: DocumentReadyState }).readyState;
-        window.sessionStorage.clear();
-      });
-
-      const carregar = () =>
-        act(() => {
-          window.dispatchEvent(new Event("load"));
-        });
-      const salvar = (salva: object) =>
-        window.sessionStorage.setItem(CHAVE_ROLAGEM, JSON.stringify({ caminho: window.location.pathname, ...salva }));
-
-      it("sem a rolagem guardada, espera o load (quando o navegador repõe a posição) para decidir", () => {
-        stubMatchMedia({ lado: true });
-        const { container } = render(<DiaNaArena />);
-        expect(preso(container)).toBe(false);
-
-        // A posição reposta deixa a seção à vista: fica parada.
-        posicao.topo = 300;
-        carregar();
-        expect(preso(container)).toBe(false);
-        expect(scrollTo).not.toHaveBeenCalled();
-        moverSecaoPara(ABAIXO_DA_JANELA);
-        expect(preso(container)).toBe(true);
-      });
-
-      it("quem saiu no modo preso volta a ele já na hidratação e, no load, ao mesmo y", () => {
-        stubMatchMedia({ lado: true });
-        salvar({ y: 7136, modo: "lado" });
-        // O navegador repôs a rolagem no layout parado: a seção ficou acima da janela.
-        posicao.topo = -3000;
-        const { container } = render(<DiaNaArena />);
-        expect(preso(container)).toBe(true);
-        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
-
-        carregar();
-        expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 7136, behavior: "instant" });
-      });
-
-      it("se a pessoa rolou antes do load, não volta ao y guardado", () => {
-        stubMatchMedia({ pilha: true });
-        salvar({ y: 6135, modo: "pilha" });
-        const { container } = render(<DiaNaArena />);
-        expect(preso(container)).toBe(true);
-
-        act(() => {
-          window.dispatchEvent(new Event("touchstart"));
-        });
-        carregar();
-        expect(scrollTo).not.toHaveBeenCalled();
-      });
-
-      it.each([
-        ["outro modo (girou o celular)", { y: 5000, modo: "pilha" }],
-        ["parado", { y: 5000, modo: "parado" }],
-        ["outra página", { y: 5000, modo: "lado", caminho: "/outra" }],
-      ])("com a rolagem guardada de %s, segue a regra da janela", (_caso, salva) => {
-        stubMatchMedia({ lado: true });
-        salvar(salva);
-        posicao.topo = -3000;
-        const { container } = render(<DiaNaArena />);
-
-        carregar();
-        expect(preso(container)).toBe(false);
-        expect(scrollTo).not.toHaveBeenCalled();
-      });
-
-      it("voltar no histórico sem o bfcache não repõe o y guardado (é o da última entrada da página que a pessoa deixou, não o desta) e segue a regra da janela", () => {
-        // Duas entradas da página na mesma aba: a A, rolada até o y 5000, e a
-        // B, no topo. Ao sair da B, o pagehide gravou o y da B por cima do da
-        // A; ao sair da B pelo voltar, o y guardado é o da B.
-        navegacao("back_forward");
-        stubMatchMedia({ lado: true });
-        salvar({ y: 0, modo: "lado" });
-        // O navegador repôs a rolagem da A no layout parado: a seção ficou acima da janela.
-        posicao.topo = -3000;
-        const { container } = render(<DiaNaArena />);
-        expect(preso(container)).toBe(false);
-        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
-
-        carregar();
-        expect(preso(container)).toBe(false);
-        expect(scrollTo).not.toHaveBeenCalled();
-        // Quando a seção sai da janela por baixo, prende, como sem a rolagem guardada.
-        moverSecaoPara(ABAIXO_DA_JANELA);
-        expect(preso(container)).toBe(true);
-        expect(scrollTo).not.toHaveBeenCalled();
-      });
-
-      it("ao ir para o bfcache (pagehide com persisted), não guarda a rolagem: voltar por ele e montar de novo por um link do Next não repõe um y velho", () => {
-        stubMatchMedia({ lado: true });
-        const { container, unmount } = render(<DiaNaArena />);
-        carregar();
-        expect(preso(container)).toBe(true);
-
-        // A pessoa sai por uma navegação completa, e a página vai para o bfcache.
-        vi.spyOn(window, "scrollY", "get").mockReturnValue(7136);
-        act(() => {
-          window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
-        });
-        expect(window.sessionStorage.getItem(CHAVE_ROLAGEM)).toBeNull();
-
-        // Volta pelo bfcache (a página como estava, sem montar de novo); depois
-        // vai à home e volta por links do Next: o componente monta de novo, num
-        // documento que ainda é de "recarregar esta página".
-        act(() => {
-          window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-        });
-        unmount();
-        Object.defineProperty(document, "readyState", { value: "complete", configurable: true });
-        posicao.topo = 300;
-        const { container: deNovo } = render(<DiaNaArena />);
-
-        expect(preso(deNovo)).toBe(false);
-        expect(scrollTo).not.toHaveBeenCalled();
-      });
-
-      it("o documento recarregado foi outra página (daqui por um link do Next, sem carregar de novo): não repõe o y guardado", () => {
-        navegacao("reload", new URL("/outra", window.location.href).href);
-        stubMatchMedia({ lado: true });
-        salvar({ y: 7136, modo: "lado" });
-        posicao.topo = -3000;
-        const { container } = render(<DiaNaArena />);
-
-        carregar();
-        expect(preso(container)).toBe(false);
-        expect(scrollTo).not.toHaveBeenCalled();
-      });
-    });
-
-    it("ao sair da página (pagehide), guarda a rolagem e o modo", () => {
+    it("não grava nem lê a rolagem (nada de sessionStorage) e não rola a página (nada de window.scrollTo)", () => {
+      vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+        { type: "reload", name: window.location.href } as unknown as PerformanceNavigationTiming,
+      ]);
+      const armazenamento = [
+        vi.spyOn(Storage.prototype, "getItem"),
+        vi.spyOn(Storage.prototype, "setItem"),
+        vi.spyOn(Storage.prototype, "removeItem"),
+      ];
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
       stubMatchMedia({ pilha: true });
-      render(<DiaNaArena />);
-      vi.spyOn(window, "scrollY", "get").mockReturnValue(4321);
+      const { unmount } = render(<DiaNaArena />);
 
       act(() => {
+        window.dispatchEvent(new Event("load"));
         window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
       });
-      try {
-        expect(JSON.parse(window.sessionStorage.getItem(CHAVE_ROLAGEM) ?? "null")).toEqual({
-          caminho: window.location.pathname,
-          y: 4321,
-          modo: "pilha",
-        });
-      } finally {
-        window.sessionStorage.clear();
-      }
+      rolarPara(0.5);
+      unmount();
+
+      for (const espiao of armazenamento) expect(espiao).not.toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 
@@ -650,6 +488,25 @@ describe("Um dia na arena", () => {
     expect(estados()).toEqual(["antes", "antes", "antes", "antes", "antes", "ativo"]);
   });
 
+  it('no passo 3 ("O jogo acontece"), nenhum lado acende: nem a luz do palco nem o indicador', () => {
+    stubMatchMedia({ lado: true });
+    const { container } = render(<DiaNaArena />);
+    const vitrine = container.querySelector(".replay-dia__vitrine")!;
+    const indicador = container.querySelector(".replay-dia__indicador")!;
+
+    rolarPara(1.5 / 6);
+    expect(vitrine.getAttribute("data-lado")).toBe("dono");
+
+    rolarPara(2.5 / 6);
+    expect(tela(container, 2).getAttribute("data-estado")).toBe("ativo");
+    expect(vitrine.hasAttribute("data-lado")).toBe(false);
+    expect(indicador.hasAttribute("data-lado")).toBe(false);
+    // A marca do passo 3 fica entre os dois trilhos, sem lado.
+    expect([...indicador.querySelectorAll(".replay-dia__marca")].map((m) => m.getAttribute("data-lado"))).toEqual(
+      LADOS,
+    );
+  });
+
   it("em pilha, quem sobe só volta ao passo anterior com ele na faixa de leitura (meio passo de folga); descendo, troca na linha", () => {
     stubMatchMedia({ pilha: true });
     const { container } = render(<DiaNaArena />);
@@ -687,6 +544,18 @@ describe("Um dia na arena", () => {
     ]);
   });
 
+  it('os dois trilhos do indicador com os rótulos aprovados ("Jogador" e "Você", §10.4), no HTML do servidor', () => {
+    const raiz = document.createElement("div");
+    raiz.innerHTML = renderToString(<DiaNaArena />);
+
+    const rotulos = [...raiz.querySelectorAll(".replay-dia__indicador .replay-dia__rotulo")];
+    expect(rotulos.map((rotulo) => [rotulo.getAttribute("data-lado"), rotulo.textContent])).toEqual([
+      ["jogador", lados.jogador],
+      ["dono", lados.dono],
+    ]);
+    expect(lados).toEqual({ jogador: "Jogador", dono: "Você" });
+  });
+
   it("o loop do botão: só com o passo 4 ativo, toca uma vez sem som, fora da árvore de acessibilidade, e sai quando o passo muda", () => {
     stubMatchMedia({ lado: true });
     const { container } = render(<DiaNaArena />);
@@ -722,12 +591,12 @@ describe("Um dia na arena", () => {
     }
   });
 
-  it("hidrata o HTML do servidor sem divergência e só então liga o modo preso", async () => {
+  it("hidrata o HTML do servidor sem divergência e só então marca o modo e o passo ativo", async () => {
     stubMatchMedia({ lado: true });
     const raiz = document.createElement("div");
     raiz.innerHTML = renderToString(<DiaNaArena />);
     document.body.append(raiz);
-    expect(raiz.querySelector(".replay-dia--preso")).toBeNull();
+    expect(modo(raiz)).toBeNull();
     const erros: unknown[] = [];
     vi.spyOn(console, "error").mockImplementation((...args) => erros.push(args));
 
@@ -737,7 +606,8 @@ describe("Um dia na arena", () => {
     });
 
     expect(erros).toEqual([]);
-    expect(raiz.querySelector(".replay-dia--preso")).not.toBeNull();
+    expect(modo(raiz)).toBe("lado");
+    expect(raiz.querySelector('.replay-dia__tela[data-estado="ativo"]')).not.toBeNull();
     act(() => root?.unmount());
     raiz.remove();
   });
@@ -754,23 +624,111 @@ describe("Um dia na arena", () => {
   });
 });
 
-// Em pilha, num celular baixo, o print de celular aparece num recorte (na
-// largura toda, sem mudar de escala) em volta do ponto de foco dele, para o
-// recorte mostrar o que o texto do passo diz (revisão da B7: a 390 × 664, o
-// `arena` cortado embaixo mostrava só o endereço e o lugar vazio da foto, sem
-// os horários). O jsdom não tem layout: o CSS é conferido no arquivo.
+// O CSS de "Um dia na arena", conferido no arquivo (o jsdom não tem layout).
+const CSS = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8").replace(/\r\n/g, "\n");
+const INICIO = CSS.indexOf("/* ---------- Um dia na arena ---------- */");
+const SECAO = CSS.slice(INICIO, CSS.indexOf("/* ---------- O que muda para você ---------- */")).replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
+
+/** Os blocos `@media` do nível de cima da seção: a condição (espaços normalizados) e o corpo. */
+function blocosDeMidia(css: string) {
+  const blocos: { condicao: string; corpo: string; inicio: number; fim: number }[] = [];
+  let i = css.indexOf("@media ");
+  while (i >= 0) {
+    const abre = css.indexOf("{", i);
+    let profundidade = 1;
+    let j = abre + 1;
+    for (; j < css.length && profundidade > 0; j++) {
+      if (css[j] === "{") profundidade++;
+      else if (css[j] === "}") profundidade--;
+    }
+    blocos.push({
+      condicao: css
+        .slice(i + "@media ".length, abre)
+        .trim()
+        .replace(/\s+/g, " "),
+      corpo: css.slice(abre + 1, j - 1),
+      inicio: i,
+      fim: j,
+    });
+    i = css.indexOf("@media ", j);
+  }
+  return blocos;
+}
+
+/** O corpo da 1ª regra `seletor {` em `css` (até a próxima `}`), ou `null`. */
+function corpo(css: string, seletor: string) {
+  const i = css.indexOf(`${seletor} {`);
+  return i < 0 ? null : css.slice(i, css.indexOf("}", i));
+}
+
+const BLOCOS = blocosDeMidia(SECAO);
+const PRESO_COMUM = `${CONSULTA_LADO_A_LADO}, ${CONSULTA_EM_PILHA}`;
+const CONDICOES_DO_PRESO = [PRESO_COMUM, CONSULTA_LADO_A_LADO, CONSULTA_EM_PILHA];
+/** O corpo do bloco `@media <condicao>` da seção (o 1º com ela). */
+function bloco(condicao: string) {
+  return BLOCOS.find((b) => b.condicao === condicao)?.corpo ?? "";
+}
+
+// O layout preso nasce na 1ª pintura, pelo CSS, antes da hidratação
+// (decisão do Thiago de 27/10/2026, pergunta (3) da revisão da B7): o modo
+// de cada janela é o das consultas de mídia, que são as mesmas strings do
+// componente, e não uma classe que o JavaScript põe. Recarregar no meio da
+// seção acha o mesmo layout de antes (sem salto: no modo em pilha, o layout
+// parado até a hidratação dava um layout-shift de ~0,28 a 390 × 844).
+describe("globals.css: o modo preso nasce na 1ª pintura, pelas consultas do componente", () => {
+  it("as consultas do modo preso pedem JavaScript, movimento e altura (sem eles, fica a versão parada)", () => {
+    for (const consulta of [CONSULTA_LADO_A_LADO, CONSULTA_EM_PILHA]) {
+      expect(consulta).toContain("(scripting: enabled)");
+      expect(consulta).toContain("(prefers-reduced-motion: no-preference)");
+      expect(consulta).toContain("(min-height: 600px)");
+    }
+    expect(CONSULTA_LADO_A_LADO).toContain("(min-width: 1024px)");
+    expect(CONSULTA_EM_PILHA).toContain("(max-width: 1023.98px)");
+    expect(CONSULTA_EM_PILHA).toContain("(pointer: coarse)");
+  });
+
+  it("o layout preso só existe dentro das consultas do componente; fora delas, a versão parada", () => {
+    expect(INICIO).toBeGreaterThan(-1);
+    const condicoes = BLOCOS.map((b) => b.condicao);
+    for (const condicao of CONDICOES_DO_PRESO) expect(condicoes).toContain(condicao);
+
+    // Fora dos blocos do modo preso: nada preso, nenhuma tela escondida e
+    // nenhuma transição (com movimento reduzido, a seção fica parada).
+    let fora = SECAO;
+    for (const b of [...BLOCOS].reverse()) {
+      if (CONDICOES_DO_PRESO.includes(b.condicao)) fora = fora.slice(0, b.inicio) + fora.slice(b.fim);
+    }
+    expect(fora).not.toMatch(/position:\s*sticky/);
+    expect(fora).not.toMatch(/opacity:\s*0[;\s]/);
+    expect(fora).not.toMatch(/transition/);
+    expect(bloco(PRESO_COMUM)).toMatch(/position:\s*sticky/);
+  });
+
+  it("nada do layout depende do que o JavaScript põe para dizer o modo", () => {
+    expect(SECAO).not.toContain("data-modo");
+    expect(SECAO).not.toMatch(/\.replay-dia--/);
+  });
+
+  it("até o JavaScript marcar o passo ativo (data-estado), a 1ª tela fica à vista", () => {
+    const comum = bloco(PRESO_COMUM);
+    expect(corpo(comum, ".replay-dia .replay-dia__tela")).toContain("opacity: 0;");
+    expect(corpo(comum, ".replay-dia .replay-dia__luz + .replay-dia__tela:not([data-estado])")).toContain("opacity: 1;");
+  });
+});
+
+// O CSS do palco em pilha. Num celular baixo, o print de celular aparece num
+// recorte (na largura toda, sem mudar de escala) em volta do ponto de foco
+// dele, para o recorte mostrar o que o texto do passo diz (revisão da B7: a
+// 390 × 664, o `arena` cortado embaixo mostrava só o endereço e o lugar
+// vazio da foto, sem os horários).
 describe("globals.css: o palco em pilha", () => {
-  const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8").replace(/\r\n/g, "\n");
-  const inicio = css.indexOf("/* ---------- Um dia na arena ---------- */");
-  const secao = css.slice(inicio, css.indexOf("/* ---------- O que muda para você ---------- */"));
-  const corpo = (seletor: string) => {
-    const i = secao.indexOf(`${seletor} {`);
-    return i < 0 ? null : secao.slice(i, secao.indexOf("}", i));
-  };
+  const pilha = bloco(CONSULTA_EM_PILHA);
 
   it("a imagem enche a tela recortada e fica na altura do foco do print", () => {
-    expect(inicio).toBeGreaterThan(-1);
-    const img = corpo(".replay-dia--pilha .tela-print--celular .tela-print__tela img");
+    const img = corpo(pilha, ".replay-dia .tela-print--celular .tela-print__tela img");
     expect(img).toContain("height: 100%;");
     expect(img).toContain("object-fit: cover;");
     expect(img).toContain("object-position: 50% var(--tela-foco, 0%);");
@@ -784,7 +742,7 @@ describe("globals.css: o palco em pilha", () => {
     expect(prontos).toContain("arena");
 
     for (const nome of prontos) {
-      expect(corpo(`.tela-print[data-tela="${nome}"]`), `o foco de ${nome}`).toMatch(/--tela-foco: \d+%;/);
+      expect(corpo(SECAO, `.tela-print[data-tela="${nome}"]`), `o foco de ${nome}`).toMatch(/--tela-foco: \d+%;/);
     }
   });
 
@@ -796,10 +754,8 @@ describe("globals.css: o palco em pilha", () => {
   // fluxo volta como margem do bloco, menos a faixa do WhatsApp (embaixo do
   // último passo, só respiro). A conta do passo ativo mede a própria <ol>.
   it("o palco solta no meio da vez do último passo, e o lugar dele no fluxo fica", () => {
-    expect(corpo(".replay-dia--pilha .replay-dia__passo")).toContain("padding-bottom: var(--dia-faixa-whatsapp);");
-    expect(corpo(".replay-dia--pilha .replay-dia__passos")).toContain("margin-bottom: calc(-1 * var(--dia-passo-h));");
-    expect(corpo(".replay-dia--pilha")).toContain(
-      "margin-bottom: calc(var(--dia-passo-h) - var(--dia-faixa-whatsapp));",
-    );
+    expect(corpo(pilha, ".replay-dia .replay-dia__passo")).toContain("padding-bottom: var(--dia-faixa-whatsapp);");
+    expect(corpo(pilha, ".replay-dia .replay-dia__passos")).toContain("margin-bottom: calc(-1 * var(--dia-passo-h));");
+    expect(corpo(pilha, ".replay-dia")).toContain("margin-bottom: calc(var(--dia-passo-h) - var(--dia-faixa-whatsapp));");
   });
 });
