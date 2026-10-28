@@ -5742,6 +5742,17 @@ textarea.field__input {
     width: min(100cqw, calc((100cqh - 20px) * 1440 / 900 + 2px));
   }
 
+  /* A tela de cada moldura fica na proporção da captura (min-height: 0): no
+     palco, de altura fixa, ela não cresce com o texto do quadro de "print
+     pendente", como cresce fora dele, e a moldura não passa da vitrine (em
+     pilha, a do computador num celular baixo; lado a lado, a do celular com
+     o espaçamento da WCAG 1.4.12 a 1024 × 600). O alternativo que não couber
+     é cortado embaixo, com o aviso sempre à vista; o quadro é provisório, e
+     a página não vai ao ar com ele (§10.13). */
+  .replay-dia .tela-print__tela {
+    min-height: 0;
+  }
+
   /* O indicador: os 6 passos em dois trilhos, o do jogador (o celular e o
      rótulo "Jogador") em cima e o do dono (o painel e "Você") embaixo
      (docs/landing-copy.md §10.4). A marca do passo enche com a rolagem do
@@ -5883,8 +5894,11 @@ textarea.field__input {
    não cobrir o fim do texto. Numa coluna mais estreita, o texto tem mais
    linhas, e o mínimo cresce: 20.25rem até 360 px de largura (o texto com o
    1.4.12 tem ~240 px; sem ele, ~184), 19rem a 390 px (~215 px) e 17rem de
-   ~440 px para cima (a reta entre as medidas do check:browser, Tarefa B8,
-   com 3 px de folga). Com 17rem em qualquer largura, o fim dos passos 1 e 4
+   ~440 px para cima (a reta entre as medidas do check:browser, Tarefa B8).
+   A folga é pequena: com o 1.4.12, a 360 × 640, o texto do passo 1 tem
+   239 px numa faixa de 240 px até o botão (1 px; revisão da B8), e abaixo
+   de 320 px de largura ele só se lê em duas paradas, limite do 1.4.12
+   registrado na entrega. Com 17rem em qualquer largura, o fim dos passos 1 e 4
    ficava sob o botão com o 1.4.12 (faltavam 49 px a 360 × 640 e 25 px a
    390 × 664), sem nunca aparecer inteiro. Num celular baixo, o palco
    encolhe antes do texto. A linha de leitura do componente fica no meio
@@ -6018,15 +6032,6 @@ textarea.field__input {
   .replay-dia .tela-print--celular .tela-print__pendente {
     gap: var(--space-2);
     padding: var(--space-2) var(--space-1);
-  }
-
-  /* A tela do computador fica na proporção da captura (min-height: 0): no
-     palco, de altura fixa, ela não cresce com o texto do quadro de "print
-     pendente", como cresce fora dele, e a moldura não passa da vitrine num
-     celular baixo; o alternativo que não couber é cortado embaixo, como no
-     do celular. */
-  .replay-dia .tela-print--computador .tela-print__tela {
-    min-height: 0;
   }
 
   /* Em pilha, o indicador fica só com os dois trilhos: o número de cada

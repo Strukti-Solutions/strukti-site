@@ -761,13 +761,6 @@ describe("globals.css: o palco em pilha", () => {
     }
   });
 
-  // No fim da sequência, o texto do passo 6 passava por baixo do palco, e o
-  // palco ficava preso sobre uma faixa vazia (~200 px a 390 × 844, revisão
-  // da B7). O bloco que segura o palco termina no topo do último passo (a
-  // margem negativa da lista, da altura de um passo): o palco solta no meio
-  // da vez do passo 6, com o texto dele embaixo. O lugar do último passo no
-  // fluxo volta como margem do bloco, menos a faixa do WhatsApp (embaixo do
-  // último passo, só respiro). A conta do passo ativo mede a própria <ol>.
   // Com o espaçamento de texto da WCAG 1.4.12, o texto do passo 1 tem ~240 px
   // a 360 px de largura (~215 a 390). Com a faixa mínima de 17rem em
   // qualquer largura, o fim dele ficava sob o botão do WhatsApp sem nunca
@@ -779,12 +772,22 @@ describe("globals.css: o palco em pilha", () => {
     expect(dia).toContain("--dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - var(--dia-faixa-min)));");
   });
 
-  // Num celular baixo, a tela do computador crescia com o texto do quadro de
-  // "print pendente" e a moldura passava da vitrine (a 360 × 640, check:browser).
-  it('no palco, a tela do computador fica na proporção da captura, sem crescer com o quadro de "print pendente"', () => {
-    expect(corpo(pilha, ".replay-dia .tela-print--computador .tela-print__tela")).toContain("min-height: 0;");
+  // Num celular baixo em pilha, a tela do computador crescia com o texto do
+  // quadro de "print pendente" e a moldura passava da vitrine (a 360 × 640,
+  // check:browser); lado a lado, a do celular, com o espaçamento do 1.4.12, a
+  // 1024 × 600 (revisão da B8). Nos dois modos presos, a tela de cada moldura
+  // fica na proporção da captura.
+  it('no palco, a tela de cada moldura fica na proporção da captura, sem crescer com o quadro de "print pendente"', () => {
+    expect(corpo(bloco(PRESO_COMUM), ".replay-dia .tela-print__tela")).toContain("min-height: 0;");
   });
 
+  // No fim da sequência, o texto do passo 6 passava por baixo do palco, e o
+  // palco ficava preso sobre uma faixa vazia (~200 px a 390 × 844, revisão
+  // da B7). O bloco que segura o palco termina no topo do último passo (a
+  // margem negativa da lista, da altura de um passo): o palco solta no meio
+  // da vez do passo 6, com o texto dele embaixo. O lugar do último passo no
+  // fluxo volta como margem do bloco, menos a faixa do WhatsApp (embaixo do
+  // último passo, só respiro). A conta do passo ativo mede a própria <ol>.
   it("o palco solta no meio da vez do último passo, e o lugar dele no fluxo fica", () => {
     expect(corpo(pilha, ".replay-dia .replay-dia__passo")).toContain("padding-bottom: var(--dia-faixa-whatsapp);");
     expect(corpo(pilha, ".replay-dia .replay-dia__passos")).toContain("margin-bottom: calc(-1 * var(--dia-passo-h));");
