@@ -16,6 +16,7 @@ import { Piloto } from "@/components/replay/Piloto";
 import { Duvidas } from "@/components/replay/Duvidas";
 import { Chamada } from "@/components/replay/Chamada";
 import { UmVideoPorVez } from "@/components/replay/UmVideoPorVez";
+import { AncoraNoLugar } from "@/components/replay/AncoraNoLugar";
 
 const { seo } = replayContent;
 
@@ -75,7 +76,8 @@ export const metadata: Metadata = {
  * fica só nos dois botões "Quero o piloto na minha quadra" (topo e chamada
  * final, §10.1 e §10.9); a barra, o formulário, o rodapé e o botão flutuante
  * levam a mensagem geral (docs/landing-copy.md, "Mensagens prontas do
- * WhatsApp").
+ * WhatsApp"). Num link direto para uma seção (/replay#vantagens), o alvo
+ * fica no lugar dele depois que as fontes chegam (`AncoraNoLugar`).
  */
 export default function ReplayPage() {
   if (!paginaReplayAtiva()) notFound();
@@ -96,6 +98,7 @@ export default function ReplayPage() {
       </main>
       <Rodape />
       <UmVideoPorVez />
+      <AncoraNoLugar />
     </>
   );
 }
