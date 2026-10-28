@@ -5535,12 +5535,14 @@ textarea.field__input {
    alto da tela; 100%, o pé), para o recorte mostrar o que o texto do passo
    diz, a 390 × 664 e a 360 × 640 (a área visível com as barras do
    navegador). `arena` (passo 1): "3. Escolha os horários" e os horários com
-   o preço, no pé da tela (o endereço fica de fora no recorte; com altura, o
-   print aparece inteiro). `minhas-reservas-lance` (passo 5, Tarefa B5): o
-   foco tem de mostrar o lance com os botões "Baixar vídeo" e
+   o preço, de ~60% a ~85% da altura do print; 87% centra o recorte nessa
+   faixa (a 360 × 640, o menor recorte, ele vai de ~55% a ~94%; o endereço
+   fica de fora; com altura, o print aparece inteiro). O check:browser
+   confere a faixa (REP_FOCO). `minhas-reservas-lance` (passo 5, Tarefa
+   B5): o foco tem de mostrar o lance com os botões "Baixar vídeo" e
    "Compartilhar". */
 .tela-print[data-tela="arena"] {
-  --tela-foco: 100%;
+  --tela-foco: 87%;
 }
 
 /* ----- Parado (o padrão) ----- */
@@ -5874,15 +5876,23 @@ textarea.field__input {
 
 /* Em pilha (celular ou tablet em pé, com toque): o palco embaixo da barra,
    com o fundo da seção (o texto passa por baixo dele), e cada passo do
-   tamanho da faixa de leitura que sobra embaixo. A faixa tem no mínimo
-   17rem: o texto mais longo a 360 px (~184 px) e, embaixo dele, a faixa do
-   botão flutuante do WhatsApp (56 px + 16 px + respiro), que fica como
-   padding do passo para o botão não cobrir o fim do texto. Num celular
-   baixo, o palco encolhe antes do texto. A linha de leitura do componente
-   fica no meio dessa faixa (medida no navegador, useLinhaEmPilha). */
+   tamanho da faixa de leitura que sobra embaixo. A faixa tem um mínimo
+   (--dia-faixa-min): o texto mais longo com o espaçamento da WCAG 1.4.12
+   (o do passo 1) e, embaixo dele, a faixa do botão flutuante do WhatsApp
+   (56 px + 16 px + respiro), que fica como padding do passo para o botão
+   não cobrir o fim do texto. Numa coluna mais estreita, o texto tem mais
+   linhas, e o mínimo cresce: 20.25rem até 360 px de largura (o texto com o
+   1.4.12 tem ~240 px; sem ele, ~184), 19rem a 390 px (~215 px) e 17rem de
+   ~440 px para cima (a reta entre as medidas do check:browser, Tarefa B8,
+   com 3 px de folga). Com 17rem em qualquer largura, o fim dos passos 1 e 4
+   ficava sob o botão com o 1.4.12 (faltavam 49 px a 360 × 640 e 25 px a
+   390 × 664), sem nunca aparecer inteiro. Num celular baixo, o palco
+   encolhe antes do texto. A linha de leitura do componente fica no meio
+   dessa faixa (medida no navegador, useLinhaEmPilha). */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 1023.98px) and (min-height: 600px) and (pointer: coarse) {
   .replay-dia {
-    --dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - 17rem));
+    --dia-faixa-min: clamp(17rem, calc(35.25rem - 66.67vw), 20.25rem);
+    --dia-palco-h: min(58svh, calc(100svh - var(--dia-barra) - var(--dia-faixa-min)));
     --dia-passo-h: calc(100svh - var(--dia-barra) - var(--dia-palco-h));
     /* Metade do esmaecimento do pé do palco: o respiro de baixo do palco e o
        de cima de cada passo. */
@@ -5976,9 +5986,10 @@ textarea.field__input {
      recorte da tela, na largura toda e sem mudar de escala, em volta do
      ponto de foco do print (--tela-foco, acima); com altura, ele aparece
      inteiro. O quadro de "print pendente" fica na mesma moldura, com menos
-     respiro: o do passo 5 cabe inteiro a 360 × 640 (um alternativo mais
-     longo seria cortado embaixo; o quadro é provisório, e a página não vai
-     ao ar com ele, §10.13). */
+     respiro, e o aviso sempre à vista; num celular baixo, o alternativo é
+     cortado embaixo (a 360 × 640, o dos passos 2, 5 e 6, desde a faixa
+     mínima maior, acima; o quadro é provisório, e a página não vai ao ar
+     com ele, §10.13). */
   .replay-dia .tela-print--celular {
     --dia-celular-l: min(100cqw, max(150px, calc((100cqh - 12px) * 390 / 844 + 12px)));
     width: var(--dia-celular-l);
@@ -6007,6 +6018,15 @@ textarea.field__input {
   .replay-dia .tela-print--celular .tela-print__pendente {
     gap: var(--space-2);
     padding: var(--space-2) var(--space-1);
+  }
+
+  /* A tela do computador fica na proporção da captura (min-height: 0): no
+     palco, de altura fixa, ela não cresce com o texto do quadro de "print
+     pendente", como cresce fora dele, e a moldura não passa da vitrine num
+     celular baixo; o alternativo que não couber é cortado embaixo, como no
+     do celular. */
+  .replay-dia .tela-print--computador .tela-print__tela {
+    min-height: 0;
   }
 
   /* Em pilha, o indicador fica só com os dois trilhos: o número de cada
