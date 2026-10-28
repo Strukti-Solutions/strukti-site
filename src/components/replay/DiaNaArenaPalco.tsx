@@ -57,12 +57,12 @@ export function passoAtivo(progresso: number, total: number): number {
  * quando o topo dele cruza a linha de leitura (`passoAtivo`); subindo, o
  * anterior só volta a ser o ativo quando o topo do passo que era o ativo
  * desce `folga` passo abaixo da linha (sem folga, assim que ele desce da
- * linha). Em pilha, a folga de meio passo leva a troca de quem sobe para
- * quando o passo anterior enche a faixa de leitura embaixo do palco, com o
- * título à vista, como na troca de quem desce (sem ela, o título do passo
- * que voltava a ser o ativo ficava atrás do palco: revisão da B7). No meio
- * da folga, nada troca, e ir e voltar um pouco perto da linha não pisca o
- * palco.
+ * linha). Em pilha, a folga de quase meio passo leva a troca de quem sobe
+ * para quando o passo anterior enche a faixa de leitura embaixo do palco,
+ * com o título à vista, como na troca de quem desce (sem ela, o título do
+ * passo que voltava a ser o ativo ficava atrás do palco: revisão da B7). No
+ * meio da folga, nada troca, e ir e voltar um pouco perto da linha não pisca
+ * o palco.
  */
 export function proximoPassoAtivo(atual: number, progresso: number, total: number, folga = 0): number {
   const descendo = passoAtivo(progresso, total);
@@ -110,10 +110,15 @@ const LINHA_DE_LEITURA = { lado: "50%", pilha: "80%" } as const;
 /**
  * A folga de quem sobe (`proximoPassoAtivo`): lado a lado, nenhuma (a coluna
  * de texto tem a janela toda, e o texto do passo que volta já está à vista);
- * em pilha, meio passo (a metade da faixa de leitura que fica embaixo da
- * linha).
+ * em pilha, quase meio passo (a metade da faixa de leitura que fica embaixo
+ * da linha). Com meio passo exato, a troca caía no meio da vez do passo
+ * anterior, com o limite do lado de quem desce: ali, com o texto dele
+ * inteiro à vista, ainda aparecia a tela do passo seguinte, e a rolagem e a
+ * linha de leitura arredondadas em px decidiam o lado (revisão da B8). Com
+ * 0,48, quem sobe troca ~6 px antes do meio da vez (a 390 × 844 e a
+ * 360 × 640), e no meio da vez o passo já é o ativo.
  */
-const FOLGA_DE_QUEM_SOBE: Record<Modo, number> = { parado: 0, lado: 0, pilha: 0.5 };
+const FOLGA_DE_QUEM_SOBE: Record<Modo, number> = { parado: 0, lado: 0, pilha: 0.48 };
 
 type Linha = `${number}%` | `${number}px`;
 

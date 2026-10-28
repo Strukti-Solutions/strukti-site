@@ -507,7 +507,7 @@ describe("Um dia na arena", () => {
     );
   });
 
-  it("em pilha, quem sobe só volta ao passo anterior com ele na faixa de leitura (meio passo de folga); descendo, troca na linha", () => {
+  it("em pilha, quem sobe só volta ao passo anterior com ele na faixa de leitura (quase meio passo de folga); descendo, troca na linha", () => {
     stubMatchMedia({ pilha: true });
     const { container } = render(<DiaNaArena />);
     const ativo = () => telas(container).findIndex((tela) => tela.getAttribute("data-estado") === "ativo");
@@ -525,6 +525,21 @@ describe("Um dia na arena", () => {
     expect(ativo()).toBe(2);
     rolarPara(3.05 / 6);
     expect(ativo()).toBe(3);
+  });
+
+  // Com a folga de meio passo exato, no meio da vez do passo k (o texto dele
+  // inteiro à vista, o título acabando de sair do esmaecimento), quem subia
+  // ainda via a tela do passo seguinte; a rolagem e a linha de leitura, em
+  // px, ficam a ~1 px do meio (revisão da B8).
+  it.each([0, 1, 2, 3, 4])("em pilha, subindo, no meio da vez do passo de índice %i (com ~1 px de sobra) ele já é o ativo", (k) => {
+    stubMatchMedia({ pilha: true });
+    const { container } = render(<DiaNaArena />);
+    const ativo = () => telas(container).findIndex((tela) => tela.getAttribute("data-estado") === "ativo");
+
+    rolarPara((k + 1.5) / 6);
+    expect(ativo()).toBe(k + 1);
+    rolarPara((k + 0.5 + 0.01) / 6);
+    expect(ativo()).toBe(k);
   });
 
   it("o indicador dos 6 passos é decorativo (fora da árvore de acessibilidade), com um número por passo", () => {
