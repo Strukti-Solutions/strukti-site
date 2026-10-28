@@ -50,7 +50,8 @@
 //   3. teclado com o foco no body (só a 1440): Page Down, Espaço (keyDown
 //      com texto " ") e seta para baixo expandem e depois rolam a página;
 //      End expande e, de novo, vai ao fim; Home recolhe;
-//   4. âncoras (menos a 740): escolhe o replay (#replay) no menu "Produtos ▾"
+//   4. âncoras (menos a 740): escolhe o Rota de Vendas (#rota-de-vendas; o
+//      replay leva a /replay com a chave da página ligada) no menu "Produtos ▾"
 //      da barra fixa sem rolar antes (a 360, pelo Menu), depois outro
 //      produto (#fleet-analytics-bi), com o painel do 1º aberto, e abre
 //      /#contato direto (passando por about:blank): a página termina no alvo
@@ -192,9 +193,58 @@
 // título do hero "expansao", recolhido) ou se a página ganhar rolagem
 // horizontal.
 //
+// A página do replay (/replay; plano 2026-10-26-pagina-replay, Tarefa B8),
+// na etapa "replay". Com a chave desligada (GET /replay responde 404), loga
+// "página do replay desligada (chave)" e confere que a home não tem
+// href="/replay" (nem no HTML servido nem depois de hidratar) e que o
+// sitemap.xml não lista /replay. Ligada (200): o menu "Produtos ▾" da home
+// tem href="/replay", o sitemap.xml a lista e, na página, só pelos ganchos
+// estáveis (#dia-na-arena, .replay-dia__*, data-modo, data-estado,
+// data-tela, data-pronto e .tela-print__*):
+//   1. a 360×740 e 390×844 (com toque), 1024×768 e 1440×900: sem rolagem
+//      horizontal, sem erro no console nem violação de CSP, sem o FAB sobre
+//      um controle, nenhum vídeo tocando sozinho (só o loop do botão, mudo e
+//      sem controles, com o passo 4 ativo e nunca com movimento reduzido) e
+//      "Um dia na arena" no modo esperado (em pilha com toque, lado a lado a
+//      partir de 1024 px); sem JavaScript e com movimento reduzido, a
+//      sequência parada e completa (as 6 telas à vista, nada preso, nenhum
+//      data-estado), com a mesma altura nas duas (sem trecho preso); o Tab
+//      pela página sem controle sob a barra fixa, coberto ou invisível;
+//   2. o espaçamento da WCAG 1.4.12 a 360 px, em pilha e parada: nada da
+//      barra cortado, sem rolagem horizontal e nenhum texto cortado por um
+//      ancestral com overflow;
+//   3. em pilha (390×664, 360×640, 412×780 e 390×844, com toque), com cada
+//      passo no meio da vez dele: ele é o ativo, o texto inteiro entre o pé
+//      do esmaecimento do palco e o botão do WhatsApp, a moldura do print
+//      dentro da vitrine (no quadro de "print pendente", o aviso inteiro; o
+//      alternativo do quadro provisório pode ser cortado embaixo, e só fica
+//      registrado), o celular com 150 px ou mais e o recorte dele mostrando
+//      o ponto de foco do print (REP_FOCO); no fim, o palco preso no meio da
+//      vez do passo 6 e, logo depois, solto e saindo junto com ele; e, com o
+//      espaçamento do 1.4.12, o texto de cada passo inteiro em algum ponto da
+//      rolagem (logo abaixo do palco, nenhuma linha sob o botão);
+//   4. lado a lado (1440×900 e 1024×768), com cada passo no meio da vez
+//      dele: ele é o ativo, o texto inteiro à vista e fora do FAB, a moldura
+//      dentro da vitrine e o FAB fora do palco;
+//   5. /replay#vantagens termina no scroll-padding-top, e recarregar abaixo
+//      da seção e no meio dela (passos 3 e 5) volta ao mesmo y e ao mesmo
+//      passo pelo restauro nativo do navegador, com CLS abaixo de 0,1
+//      (390×844 com toque e 1440×900); a 1ª pintura antes da hidratação (os
+//      arquivos do Next bloqueados): o palco já preso e só a 1ª tela à vista,
+//      sem data-estado;
+//   6. o teclado (Page Down e Espaço) a 768×1024 e 960×1080 com mouse: a
+//      sequência parada e o texto de cada passo inteiro à vista em alguma
+//      parada; os limites conhecidos, aceitos pelo Thiago em 27/10/2026 (a
+//      768×1024 com toque e a 1440×900 lado a lado, o Page Down pula passos),
+//      só medidos e registrados, sem reprovar;
+//   7. o peso antes de qualquer clique (sem cache e sem rolar, a 1440×900 e
+//      a 390×844) abaixo de 1 MB, e quantos prints ainda estão pendentes
+//      (aceitos na prévia; a página não vai ao ar com eles, §10.13).
+//
 // Precisa do site no ar: `npm run dev` (ou `npm run start`) antes.
 // Uso: npm run check:browser [-- http://localhost:3000]
-// Só algumas etapas: CHECK_BROWSER_ETAPAS=catalogo (ver ETAPAS abaixo).
+// Só algumas etapas: CHECK_BROWSER_ETAPAS=catalogo (ver ETAPAS abaixo); na
+// etapa "replay", só algumas passadas: CHECK_BROWSER_REPLAY=pilha,peso.
 // Navegador: detectado sozinho; ou defina BROWSER_PATH.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -204,10 +254,10 @@ import { join } from "node:path";
 const URL_TO_CHECK = process.argv[2] ?? "http://localhost:3000/";
 // Só algumas etapas (para iterar ou provar uma mutação sem a volta inteira):
 // CHECK_BROWSER_ETAPAS=catalogo (ou larguras, hero, expansao, entrada,
-// catalogo, interacao, separadas por vírgula). Sem a variável, todas. O
-// controle positivo de CSP roda sempre.
+// catalogo, interacao, replay, separadas por vírgula). Sem a variável, todas.
+// O controle positivo de CSP roda sempre.
 const ETAPAS = process.env.CHECK_BROWSER_ETAPAS?.split(",").map((etapa) => etapa.trim()).filter(Boolean) ?? null;
-const ETAPAS_CONHECIDAS = ["larguras", "hero", "expansao", "entrada", "catalogo", "interacao"];
+const ETAPAS_CONHECIDAS = ["larguras", "hero", "expansao", "entrada", "catalogo", "interacao", "replay"];
 // Um nome errado rodaria zero etapas e terminaria verde: falha antes.
 const desconhecidas = ETAPAS?.filter((etapa) => !ETAPAS_CONHECIDAS.includes(etapa)) ?? [];
 if (desconhecidas.length > 0) {
@@ -326,8 +376,9 @@ const ENT_TITULO_MARGEM_LADO = entradaNumero("tituloMargemLado");
 const ENT_TITULO_PISO_REM = entradaNumero("tituloPisoRem");
 // Produto que o passo de âncoras do "expansao" escolhe no menu "Produtos ▾"
 // da barra (catálogo, §3.5): o link é #slug e a página para no topo da seção
-// #produtos (§3.4), não no cartão.
-const BAR_ANCHOR_SELECTOR = "#replay";
+// #produtos (§3.4), não no cartão. Não é o replay: com a chave da página do
+// replay ligada, o item dele leva a /replay, e não a #replay (Tarefa B8).
+const BAR_ANCHOR_SELECTOR = "#rota-de-vendas";
 // Outro produto, escolhido em seguida com o painel do 1º aberto: o
 // aria-current fica no "Produtos ▾" (revisão do merge, RM-1, era no link).
 const BAR_ANCHOR_SIDE_SELECTOR = "#fleet-analytics-bi";
@@ -405,10 +456,10 @@ try {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function withTimeout(promise, label) {
+function withTimeout(promise, label, ms = STEP_TIMEOUT_MS) {
   return Promise.race([
     promise,
-    sleep(STEP_TIMEOUT_MS).then(() => {
+    sleep(ms).then(() => {
       throw new Error(`tempo esgotado: ${label}`);
     }),
   ]);
@@ -494,8 +545,11 @@ function connect(wsUrl) {
 // Roda dentro da página: rola do topo ao fim, sem rolagem suave, esperando
 // o motion atualizar as transformações a cada passo, e devolve o pior caso,
 // com os elementos mais externos que passam da borda direita naquele ponto.
-const MEASURE_SCRIPT = `(async () => {
+// `porAmostra`: código a mais, rodado em cada amostra, que anota em `extra`
+// (o passo da página do replay confere os vídeos assim).
+const measureScript = (porAmostra = "") => `(async () => {
   const doc = document.documentElement;
+  const extra = {};
   const settle = () => new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 40))));
   const describe = (el) => {
@@ -554,6 +608,7 @@ const MEASURE_SCRIPT = `(async () => {
       const hitWith = fabOverlap();
       if (hitWith) fabHit = { y: Math.round(scrollY), with: hitWith };
     }
+    ${porAmostra}
   }
   // A última amostra fica no fim por um tempo (≥ 20 quadros, até ~1 s, até
   // parar): um hero que devolve a página ao topo com rolagem suave (o
@@ -567,8 +622,9 @@ const MEASURE_SCRIPT = `(async () => {
   }
   const maxScroll = Math.max(0, doc.scrollHeight - innerHeight);
   window.scrollTo({ top: 0, behavior: "instant" });
-  return { ...worst, fabHit, maxY: Math.round(maxY), endY: Math.round(endY), maxScroll: Math.round(maxScroll), step };
+  return { ...worst, fabHit, maxY: Math.round(maxY), endY: Math.round(endY), maxScroll: Math.round(maxScroll), step, extra };
 })()`;
+const MEASURE_SCRIPT = measureScript();
 
 // Opacidade efetiva: a do elemento vezes a de cada ancestral (um pai com
 // opacity: 0 some com os filhos, e o elementFromPoint acha elementos
@@ -4017,6 +4073,835 @@ async function catTextoCartaoPass(cdp, ctx, { css = "", what }) {
   ctx.log(`${what}: ${r.problems.length === 0 ? "ok nos 10" : `${r.problems.length} problema(s)`} (${r.itens.join(", ")})`);
 }
 
+// --- Página do replay (/replay; plano 2026-10-26-pagina-replay, Tarefa B8) ---
+// Só os ganchos estáveis da página (ver o cabeçalho): nunca o desenho interno
+// dos prints nem do palco.
+
+const REPLAY_URL = new URL("/replay", URL_TO_CHECK).href;
+const REP_DIA_SELECTOR = "#dia-na-arena .replay-dia";
+/** O 4º passo, o do render do botão: o único em que o loop decorativo (mudo, sem controles) toca sozinho. */
+const REP_PASSO_DO_LOOP = 3;
+/** As larguras do passo: o celular com toque (em pilha) e lado a lado a partir de 1024 px. */
+const REP_LARGURAS = [
+  { width: 360, height: 740, toque: true, modo: "pilha" },
+  { width: 390, height: 844, toque: true, modo: "pilha" },
+  { width: 1024, height: 768, modo: "lado" },
+  { width: 1440, height: 900, modo: "lado" },
+];
+/** O celular em pé (revisão da B7): as alturas da área visível com as barras do navegador e a tela inteira. */
+const REP_PILHA_SIZES = [
+  { width: 390, height: 664, toque: true },
+  { width: 360, height: 640, toque: true },
+  { width: 412, height: 780, toque: true },
+  { width: 390, height: 844, toque: true },
+];
+/** O print de celular do palco em pilha não fica mais estreito que isto (--dia-celular-l, globals.css). */
+const REP_CELULAR_MIN = 150;
+/**
+ * O ponto de foco de cada print de celular: a faixa da altura do print (0 é o
+ * alto, 1 o pé) que o recorte do palco em pilha tem de mostrar (--tela-foco,
+ * globals.css). `arena` (390 × 844): de "3. Escolha os horários" (y ≈ 510)
+ * ao preço do 1º horário (y ≈ 715). O `minhas-reservas-lance` entra com o
+ * print dele (Tarefa B5: o lance com "Baixar vídeo" e "Compartilhar").
+ */
+const REP_FOCO = {
+  arena: { de: 510 / 844, ate: 715 / 844, oQue: '"3. Escolha os horários" e o 1º horário com o preço' },
+};
+const REP_LADO_SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+];
+const REP_RECARREGAR_SIZES = [
+  { width: 390, height: 844, toque: true },
+  { width: 1440, height: 900 },
+];
+const REP_CLS_MAX = 0.1;
+/** Com mouse: a sequência fica parada (a pilha é só com toque), e cada texto aparece inteiro numa parada. */
+const REP_TECLADO_SIZES = [
+  { width: 768, height: 1024 },
+  { width: 960, height: 1080 },
+];
+/** Os limites conhecidos do Page Down, aceitos pelo Thiago em 27/10/2026: só medidos. */
+const REP_TECLADO_LIMITES = [
+  { width: 768, height: 1024, toque: true },
+  { width: 1440, height: 900 },
+];
+const REP_PESO_SIZES = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844, toque: true },
+];
+/** O peso da página antes de qualquer clique (plano, B8 Step 3): menos de 1 MB. */
+const REP_PESO_MAX = 1_000_000;
+/** Os arquivos do Next: bloqueados, a página pinta sem hidratar. */
+const REP_CHUNKS_DO_NEXT = "*/_next/static/chunks/*";
+
+const repSize = (size) => `${size.width}×${size.height}${size.toque ? " (toque)" : ""}`;
+
+/** O tamanho do caso e o toque emulado (a pilha só entra com `pointer: coarse`). */
+async function repMetrics(cdp, size) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: size.width,
+    height: size.height,
+    deviceScaleFactor: 1,
+    mobile: !!size.toque,
+  });
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: !!size.toque, maxTouchPoints: size.toque ? 5 : 1 });
+}
+
+// Os deslocamentos de layout desde o começo de cada documento (o CLS), para
+// o recarregamento e a âncora: posto antes de qualquer script da página.
+const REP_CLS_OBSERVER = `window.__repCls = [];
+try {
+  new PerformanceObserver((lista) => {
+    for (const e of lista.getEntries()) {
+      window.__repCls.push({
+        valor: e.value,
+        recente: e.hadRecentInput,
+        fontes: (e.sources || []).map((s) =>
+          s.node && s.node.nodeType === 1 ? s.node.tagName.toLowerCase() + "." + String(s.node.className).trim().split(/\\s+/)[0] : s.node ? s.node.nodeName : "?"),
+      });
+    }
+  }).observe({ type: "layout-shift", buffered: true });
+} catch {}`;
+
+// O começo de cada expressão do passo: os ganchos de "Um dia na arena" e as
+// medidas comuns (o meio da vez de cada passo, o pé do palco em pilha, o FAB
+// e a conferência da tela do passo).
+const REP_FNS = `
+  const dia = document.querySelector(${JSON.stringify(REP_DIA_SELECTOR)});
+  const passos = dia ? [...dia.querySelectorAll(".replay-dia__passo")] : [];
+  const telas = dia ? [...dia.querySelectorAll(".replay-dia__tela")] : [];
+  const palco = dia ? dia.querySelector(".replay-dia__palco") : null;
+  const vitrine = dia ? dia.querySelector(".replay-dia__vitrine") : null;
+  const opacidade = ${EFFECTIVE_OPACITY_FN};
+  const px = (n) => Math.round(n);
+  const caixa = (el) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, w: r.width, h: r.height };
+  };
+  const faixaDe = (el) => {
+    const faixa = document.createRange();
+    faixa.selectNodeContents(el);
+    return faixa;
+  };
+  // As linhas de texto de um elemento: os pedaços de cada nó de texto (sem as
+  // caixas do h3 e do p, que vão até a borda da coluna).
+  const linhasDe = (el) => {
+    const linhas = [];
+    const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+      if (no.textContent.trim()) linhas.push(...faixaDe(no).getClientRects());
+    }
+    return linhas;
+  };
+  const desc = (c) => (c ? "x " + px(c.left) + "–" + px(c.right) + ", y " + px(c.top) + "–" + px(c.bottom) : "nada");
+  const dentro = (a, b, folga = 1) =>
+    !!a && !!b && a.top >= b.top - folga && a.bottom <= b.bottom + folga && a.left >= b.left - folga && a.right <= b.right + folga;
+  const sobrepoe = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const rotulo = (el) =>
+    el.tagName.toLowerCase() + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\\s+/)[0] : "");
+  const ativo = () => passos.findIndex((p) => p.dataset.estado === "ativo");
+  const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const quadro = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  // A rolagem parada por 6 quadros (até ~4 s: a rolagem suave do Page Down).
+  const assentar = async () => {
+    let ultimo = null;
+    let parado = 0;
+    for (let i = 0; i < 240 && (i < 6 || parado < 6); i++) {
+      await quadro();
+      if (scrollY === ultimo) parado++;
+      else { parado = 0; ultimo = scrollY; }
+    }
+  };
+  const ir = async (y, ms = 0) => {
+    window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: "instant" });
+    await assentar();
+    if (ms) await esperar(ms);
+  };
+  const emPilha = () => (dia.dataset.modo ? dia.dataset.modo === "pilha" : innerWidth < 1024);
+  // O meio da vez do passo k (DiaNaArenaPalco): em pilha, o topo do passo no
+  // pé do palco preso (a linha de leitura fica no meio da faixa embaixo
+  // dele, meio passo antes); lado a lado, o meio do passo no meio da janela.
+  const meioDaVez = (k) => {
+    const topo = passos[k].getBoundingClientRect().top + scrollY;
+    if (emPilha()) return topo - (parseFloat(getComputedStyle(palco).top) + palco.offsetHeight);
+    return topo + passos[k].offsetHeight / 2 - innerHeight / 2;
+  };
+  // Acima da seção: cada passo é alcançado descendo (subindo, em pilha, quem
+  // sobe tem meio passo de folga, proximoPassoAtivo).
+  const antesDaSecao = () => dia.getBoundingClientRect().top + scrollY - innerHeight;
+  // Em pilha, onde o esmaecimento do pé do palco termina (o ::after dele).
+  const peDoPalco = () => {
+    const r = caixa(palco);
+    const depois = getComputedStyle(palco, "::after");
+    return r.top + parseFloat(depois.top) + parseFloat(depois.height);
+  };
+  const fabCaixa = () => {
+    const fab = document.querySelector("a.fab-whatsapp");
+    if (!fab || fab.dataset.visible !== "true" || opacidade(fab) < 0.5) return null;
+    const r = caixa(fab);
+    return r.w > 0 ? r : null;
+  };
+  const estadoDoLoop = (k) => {
+    const video = telas[k].querySelector("video");
+    return video ? { tocando: !video.paused, mudo: video.muted, controles: video.controls } : null;
+  };
+  const foco = ${JSON.stringify(REP_FOCO)};
+  // A tela do passo k: a moldura e o quadro de "print pendente" dentro da
+  // vitrine; no celular, a largura mínima e o recorte com o ponto de foco.
+  const conferirTela = async (k, nome, problemas, m) => {
+    const figura = telas[k].querySelector(".tela-print");
+    m.tela = figura ? figura.dataset.tela : telas[k].classList.contains("replay-dia__tela--render") ? "botao" : null;
+    if (!figura) return;
+    const v = caixa(vitrine);
+    const moldura = caixa(figura.querySelector(".tela-print__moldura"));
+    if (!dentro(moldura, v)) problemas.push(nome + ": a moldura do print " + m.tela + " sai da vitrine (" + desc(moldura) + "; vitrine " + desc(v) + ")");
+    const tela = caixa(figura.querySelector(".tela-print__tela"));
+    const pendente = figura.querySelector(".tela-print__pendente");
+    if (pendente) {
+      // O quadro provisório (a página não vai ao ar com ele, §10.13): o aviso
+      // "Print pendente" inteiro na tela da moldura, dentro da vitrine; o
+      // alternativo que não cabe é cortado embaixo (globals.css), e só fica
+      // registrado.
+      m.pendente = true;
+      const aviso = caixa(faixaDe(pendente.querySelector(".tela-print__aviso")));
+      if (!dentro(aviso, tela) || !dentro(aviso, v)) {
+        problemas.push(nome + ": o aviso do quadro de \\"print pendente\\" (" + m.tela + ") não fica inteiro na tela da moldura e na vitrine (aviso em " + desc(aviso) + "; tela " + desc(tela) + ")");
+      }
+      const alt = caixa(faixaDe(pendente.querySelector(".tela-print__alt")));
+      if (alt) m.altCortado = Math.max(0, px(alt.bottom - Math.min(tela.bottom, v.bottom)));
+    }
+    if (!figura.classList.contains("tela-print--celular")) return;
+    m.celular = px(caixa(figura).w);
+    if (caixa(figura).w < ${REP_CELULAR_MIN} - 0.5) problemas.push(nome + ": o print de celular tem " + m.celular + " px de largura (mínimo ${REP_CELULAR_MIN})");
+    const img = figura.querySelector("img");
+    const banda = foco[m.tela];
+    if (!img || !banda) return;
+    if (!img.complete) await new Promise((resolve) => { img.addEventListener("load", resolve, { once: true }); setTimeout(resolve, 3000); });
+    // O recorte (object-fit: cover em pilha), também cortado pela tela da
+    // moldura: que faixa da altura do print fica à vista.
+    const b = caixa(img);
+    const nw = img.naturalWidth || Number(img.getAttribute("width"));
+    const nh = img.naturalHeight || Number(img.getAttribute("height"));
+    const escala = Math.max(b.w / nw, b.h / nh);
+    const posY = parseFloat(getComputedStyle(img).objectPosition.split(" ")[1]);
+    const corte = Math.max(0, nh * escala - b.h) * ((Number.isFinite(posY) ? posY : 50) / 100);
+    const de = (corte + Math.max(b.top, tela.top) - b.top) / escala / nh;
+    const ate = (corte + Math.min(b.bottom, tela.bottom) - b.top) / escala / nh;
+    m.recorte = px(de * 100) + "–" + px(ate * 100) + "%";
+    if (de > banda.de + 0.002 || ate < banda.ate - 0.002) {
+      problemas.push(nome + ": o recorte do print " + m.tela + " (" + m.recorte + " da altura) não mostra o ponto de foco, " + banda.oQue + " (" + px(banda.de * 100) + "–" + px(banda.ate * 100) + "%)");
+    }
+  };
+`;
+
+// Em cada amostra da varredura: um vídeo tocando só pode ser o loop do botão,
+// mudo e sem controles, no passo 4 ativo e sem movimento reduzido (B7, MASTER
+// §6); nenhum vídeo com som ou controles toca antes do clique.
+const REP_VIDEO_AMOSTRA = `
+    for (const video of document.querySelectorAll("video")) {
+      if (video.paused) continue;
+      const tela = video.closest(".replay-dia__tela");
+      const passo = tela ? [...tela.parentElement.querySelectorAll(":scope > .replay-dia__tela")].indexOf(tela) : -1;
+      const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const permitido =
+        video.classList.contains("catalogo__loop") && passo === ${REP_PASSO_DO_LOOP} && tela.dataset.estado === "ativo" &&
+        video.muted && !video.controls && !reduzido;
+      if (permitido) extra.loopTocou = true;
+      else if (!extra.video) {
+        extra.video = { y: Math.round(scrollY), classe: String(video.className), passo: passo + 1, estado: tela ? (tela.dataset.estado ?? null) : null, mudo: video.muted, controles: video.controls, reduzido };
+      }
+    }
+`;
+
+// A sequência parada (sem JavaScript ou com movimento reduzido): sem
+// requestAnimationFrame, que não roda sem JavaScript.
+const REP_PARADO_EXPR = `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  if (!dia) return null;
+  return {
+    modo: dia.dataset.modo ?? null,
+    palco: getComputedStyle(palco).display,
+    presos: [dia, ...dia.querySelectorAll("*")].filter((el) => getComputedStyle(el).position === "sticky").length,
+    telas: telas.length,
+    telasAVista: telas.filter((t) => opacidade(t) >= 0.99).length,
+    estados: dia.querySelectorAll("[data-estado]").length,
+    altura: Math.round(dia.getBoundingClientRect().height),
+    pendentes: [...new Set([...document.querySelectorAll('.tela-print[data-pronto="false"]')].map((f) => f.dataset.tela))],
+  };
+})()`;
+
+// Em pilha: cada passo no meio da vez dele; no fim, o palco solta com o
+// passo 6. Com `espacado` (o 1.4.12 já aplicado), só se o texto de cada
+// passo cabe na faixa entre o palco e o botão (aparece inteiro ao rolar).
+const repPilhaExpr = ({ espacado }) => `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  if (!dia) return null;
+  const espacado = ${espacado};
+  const r = { modo: dia.dataset.modo ?? null, passos: [], problemas: [] };
+  if (r.modo !== "pilha") return r;
+  await ir(antesDaSecao(), 200);
+  for (let k = 0; k < passos.length; k++) {
+    await ir(meioDaVez(k), 900);
+    const nome = "passo " + (k + 1);
+    const m = { k, ativo: ativo() };
+    r.passos.push(m);
+    const pe = peDoPalco();
+    const fab = fabCaixa();
+    const fundo = fab ? fab.top : innerHeight;
+    const texto = caixa(faixaDe(passos[k].querySelector(".replay-dia__texto")));
+    m.texto = px(texto.h);
+    m.faixa = px(fundo - pe);
+    m.folgas = [px(texto.top - pe), px(fundo - texto.bottom)];
+    if (espacado) {
+      // No meio da vez, o texto começa logo abaixo do esmaecimento: é o
+      // ponto da rolagem em que ele mais aparece (mais para baixo, só perde
+      // linhas embaixo; mais para cima, entra sob o palco). Se ali alguma
+      // linha fica sob o botão do WhatsApp ou abaixo da janela, o fim do
+      // texto nunca aparece inteiro.
+      const linhas = linhasDe(passos[k].querySelector(".replay-dia__texto"));
+      const escondidas = linhas.filter((linha) => linha.top < pe - 0.5 || linha.bottom > innerHeight + 0.5 || (fab && sobrepoe(linha, fab)));
+      m.escondidas = escondidas.length;
+      // Quanto falta de faixa para a última linha escondida sair de baixo do botão.
+      m.falta = px(Math.max(0, ...escondidas.map((linha) => Math.max(fab ? linha.bottom - fab.top : 0, linha.bottom - innerHeight))));
+      if (escondidas.length > 0) {
+        r.problemas.push(nome + ": com o espaçamento do 1.4.12, o texto (" + m.texto + " px; faixa até o botão do WhatsApp " + m.faixa + " px) nunca aparece inteiro: logo abaixo do palco, " + escondidas.length + " pedaço(s) de linha ficam sob o botão ou abaixo da janela (faltam " + m.falta + " px de faixa)");
+      }
+      continue;
+    }
+    if (m.ativo !== k) r.problemas.push(nome + ": no meio da vez dele, o ativo é o passo " + (m.ativo + 1));
+    if (texto.top < pe - 0.5) r.problemas.push(nome + ": o texto começa sob o palco ou o esmaecimento do pé (topo em y=" + px(texto.top) + ", esmaecimento até y=" + px(pe) + ")");
+    if (texto.bottom > fundo + 0.5) r.problemas.push(nome + ": o fim do texto fica sob o botão do WhatsApp (até y=" + px(texto.bottom) + ", botão em y=" + px(fundo) + ")");
+    await conferirTela(k, nome, r.problemas, m);
+    if (k === ${REP_PASSO_DO_LOOP}) {
+      await esperar(1200);
+      m.loop = estadoDoLoop(k);
+    }
+  }
+  if (!espacado) {
+    // No meio da vez do passo 6, o palco ainda preso (no topo dele); um
+    // terço de passo depois, solto, com o pé no topo do passo 6: os dois
+    // saem juntos, sem faixa vazia embaixo do palco preso.
+    const ultimo = passos[passos.length - 1];
+    const topoPreso = parseFloat(getComputedStyle(palco).top);
+    const antes = caixa(palco);
+    const d = Math.round(ultimo.offsetHeight / 3);
+    await ir(scrollY + d, 300);
+    const depois = caixa(palco);
+    const topoDoUltimo = caixa(ultimo).top;
+    r.fim = { presoNoMeio: px(antes.top - topoPreso), subiu: px(topoPreso - depois.top), d, peMenosPasso6: px(depois.bottom - topoDoUltimo) };
+    if (Math.abs(antes.top - topoPreso) > 1) r.problemas.push("fim: no meio da vez do passo 6, o palco já não estava preso (topo em y=" + px(antes.top) + ", preso em y=" + px(topoPreso) + ")");
+    if (depois.top > topoPreso - d / 2) r.problemas.push("fim: " + d + " px depois do meio da vez do passo 6, o palco continua preso (topo em y=" + px(depois.top) + ")");
+    if (Math.abs(depois.bottom - topoDoUltimo) > 1.5) {
+      r.problemas.push("fim: o palco e o passo 6 não saem juntos (pé do palco em y=" + px(depois.bottom) + ", topo do passo 6 em y=" + px(topoDoUltimo) + ")");
+    }
+  }
+  return r;
+})()`;
+
+// Lado a lado: cada passo no meio da vez dele.
+const REP_LADO_EXPR = `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  if (!dia) return null;
+  const r = { modo: dia.dataset.modo ?? null, passos: [], problemas: [] };
+  if (r.modo !== "lado") return r;
+  const barra = document.querySelector(".topbar");
+  await ir(antesDaSecao(), 200);
+  for (let k = 0; k < passos.length; k++) {
+    await ir(meioDaVez(k), 900);
+    const nome = "passo " + (k + 1);
+    const m = { k, ativo: ativo() };
+    r.passos.push(m);
+    if (m.ativo !== k) r.problemas.push(nome + ": no meio da vez dele, o ativo é o passo " + (m.ativo + 1));
+    const topo = barra ? barra.getBoundingClientRect().bottom : 0;
+    const faixa = faixaDe(passos[k].querySelector(".replay-dia__texto"));
+    const texto = caixa(faixa);
+    if (texto.top < topo - 0.5 || texto.bottom > innerHeight + 0.5) {
+      r.problemas.push(nome + ": o texto não fica inteiro à vista (" + desc(texto) + "; barra até y=" + px(topo) + ", janela até " + innerHeight + ")");
+    }
+    const fab = fabCaixa();
+    if (fab && linhasDe(passos[k].querySelector(".replay-dia__texto")).some((linha) => sobrepoe(linha, fab))) r.problemas.push(nome + ": o botão do WhatsApp cobre o texto");
+    if (fab && sobrepoe(caixa(palco), fab)) r.problemas.push(nome + ": o botão do WhatsApp cobre o palco (" + desc(caixa(palco)) + "; botão " + desc(fab) + ")");
+    await conferirTela(k, nome, r.problemas, m);
+    if (k === ${REP_PASSO_DO_LOOP}) {
+      await esperar(1200);
+      m.loop = estadoDoLoop(k);
+    }
+  }
+  return r;
+})()`;
+
+// Vai até um ponto da página, descendo de acima da seção: o meio da vez do
+// passo k (número) ou abaixo da seção ("abaixo").
+const repIrExpr = (alvo) => `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  if (!dia) return null;
+  await ir(antesDaSecao(), 200);
+  ${
+    typeof alvo === "number"
+      ? `await ir(meioDaVez(${alvo}), 900);`
+      : `await ir(document.getElementById("dia-na-arena").getBoundingClientRect().bottom + scrollY + 120, 600);`
+  }
+  return { y: Math.round(scrollY), ativo: ativo(), modo: dia.dataset.modo ?? null };
+})()`;
+
+// Onde a página está (depois de recarregar), o passo ativo e o CLS desde o começo do documento.
+const REP_ONDE_EXPR = `(async () => {
+  ${REP_FNS}
+  await assentar();
+  await esperar(400);
+  const entradas = (window.__repCls ?? []).filter((e) => !e.recente);
+  return {
+    y: Math.round(scrollY),
+    ativo: dia ? ativo() : -1,
+    modo: dia ? (dia.dataset.modo ?? null) : null,
+    cls: entradas.reduce((soma, e) => soma + e.valor, 0),
+    fontes: [...new Set(entradas.flatMap((e) => e.fontes))].slice(0, 4),
+  };
+})()`;
+
+// Depois de /replay#vantagens: onde o alvo parou em relação ao
+// scroll-padding-top (mais o scroll-margin-top dele) e o CLS.
+const REP_ANCORA_EXPR = `(async () => {
+  ${REP_FNS}
+  await assentar();
+  const alvo = document.getElementById("vantagens");
+  if (!alvo) return null;
+  const doc = document.documentElement;
+  const pad = (parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(alvo).scrollMarginTop) || 0);
+  const entradas = (window.__repCls ?? []).filter((e) => !e.recente);
+  return {
+    topo: px(alvo.getBoundingClientRect().top),
+    pad: px(pad),
+    y: px(scrollY),
+    noFim: doc.scrollHeight - innerHeight - scrollY <= 2,
+    hash: location.hash,
+    cls: entradas.reduce((soma, e) => soma + e.valor, 0),
+    fontes: [...new Set(entradas.flatMap((e) => e.fontes))].slice(0, 4),
+  };
+})()`;
+
+// A 1ª pintura, sem hidratar (os arquivos do Next bloqueados): no meio da
+// vez dos passos 1 e 4, o palco já preso pelo CSS e só a 1ª tela à vista.
+const REP_PRIMEIRA_PINTURA_EXPR = `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  if (!dia) return null;
+  const r = [];
+  await ir(antesDaSecao(), 100);
+  for (const k of [0, 3]) {
+    await ir(meioDaVez(k), 300);
+    r.push({
+      k,
+      modo: dia.dataset.modo ?? null,
+      posicao: getComputedStyle(palco).position,
+      aVista: telas.map((t, i) => [i, opacidade(t)]).filter(([, o]) => o > 0.01).map(([i]) => i + 1),
+      estados: dia.querySelectorAll("[data-estado]").length,
+    });
+  }
+  return r;
+})()`;
+
+// Uma parada do teclado: espera a rolagem (suave) e o passo ativo, e diz
+// quais textos estão inteiros à vista (abaixo da barra ou, em pilha, do
+// esmaecimento do palco; acima do pé da janela ou, em pilha, do botão do
+// WhatsApp; fora dele nos outros modos).
+const REP_PARADA_EXPR = `(async () => {
+  ${REP_FNS}
+  await assentar();
+  await esperar(400);
+  const barra = document.querySelector(".topbar");
+  const topo = barra ? barra.getBoundingClientRect().bottom : 0;
+  const modo = dia.dataset.modo ?? null;
+  const pe = modo === "pilha" ? Math.max(topo, peDoPalco()) : topo;
+  const fab = fabCaixa();
+  const fundo = modo === "pilha" && fab ? fab.top : innerHeight;
+  const inteiros = [];
+  passos.forEach((passo, k) => {
+    const texto = passo.querySelector(".replay-dia__texto");
+    const t = caixa(faixaDe(texto));
+    const coberto = !!fab && modo !== "pilha" && linhasDe(texto).some((linha) => sobrepoe(linha, fab));
+    if (t.top >= pe - 0.5 && t.bottom <= fundo + 0.5 && !coberto) inteiros.push(k);
+  });
+  const doc = document.documentElement;
+  return {
+    y: Math.round(scrollY),
+    modo,
+    ativo: ativo(),
+    inteiros,
+    passou: dia.getBoundingClientRect().bottom <= topo + 1,
+    noFim: doc.scrollHeight - innerHeight - scrollY <= 2,
+  };
+})()`;
+
+// WCAG 1.4.12 (com o espaçamento já aplicado): nenhum texto à vista cortado
+// por um ancestral com overflow hidden/clip, eixo por eixo. O que está
+// escondido de propósito (sr-only, 1 px) e o transparente não contam.
+const REP_CORTADO_EXPR = `(async () => {
+  await document.fonts.ready;
+  ${REP_FNS}
+  const main = document.querySelector("main");
+  const cortes = [];
+  const recorta = (el) => {
+    const s = getComputedStyle(el);
+    return { x: /hidden|clip/.test(s.overflowX), y: /hidden|clip/.test(s.overflowY) };
+  };
+  for (const el of main.querySelectorAll("*")) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.closest("svg") || opacidade(el) < 0.5) continue;
+    if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
+    const texto = caixa(faixaDe(el));
+    if (!texto || texto.w === 0 || texto.h === 0) continue;
+    for (let a = el.parentElement; a && a !== main.parentElement; a = a.parentElement) {
+      const c = caixa(a);
+      if (c.w <= 1 || c.h <= 1) break;
+      const r = recorta(a);
+      if (!r.x && !r.y) continue;
+      const fora =
+        (r.x && (texto.left < c.left - 1 || texto.right > c.right + 1)) || (r.y && (texto.top < c.top - 1 || texto.bottom > c.bottom + 1));
+      if (fora) {
+        cortes.push(rotulo(el) + " (" + el.textContent.trim().slice(0, 30) + ") cortado por " + rotulo(a) + " (texto " + desc(texto) + "; caixa " + desc(c) + ")");
+        break;
+      }
+    }
+  }
+  return cortes;
+})()`;
+
+const REP_ESPACAMENTO_CSS_EXPR = `(() => { const s = document.createElement("style"); s.textContent = ${JSON.stringify(TEXT_SPACING_CSS)}; document.head.appendChild(s); })()`;
+
+/** Sem JavaScript e com movimento reduzido: a sequência parada e completa, da mesma altura. Devolve os prints pendentes. */
+async function repParadaPass(cdp, ctx) {
+  await cdp.send("Emulation.setScriptExecutionDisabled", { value: true });
+  await navigate(cdp, REPLAY_URL, `carregar /replay sem JavaScript a ${ctx.size}`);
+  const semJs = await evalValue(cdp, REP_PARADO_EXPR, { awaitPromise: true });
+  await cdp.send("Emulation.setScriptExecutionDisabled", { value: false });
+  await setReducedMotion(cdp, true);
+  await navigate(cdp, REPLAY_URL, `carregar /replay com movimento reduzido a ${ctx.size}`);
+  await sleep(1200);
+  const reduzido = await evalValue(cdp, REP_PARADO_EXPR, { awaitPromise: true });
+  await setReducedMotion(cdp, false);
+  for (const [quem, e] of [
+    ["sem JavaScript", semJs],
+    ["com movimento reduzido", reduzido],
+  ]) {
+    if (!e) {
+      ctx.fail(`${quem}: a página não tem ${REP_DIA_SELECTOR} (o gancho mudou?)`);
+      continue;
+    }
+    if (e.modo !== null) ctx.fail(`${quem}: "Um dia na arena" com data-modo=${e.modo} (esperada a versão parada, sem o atributo)`);
+    if (e.palco !== "contents") ctx.fail(`${quem}: o palco não está na versão parada (display ${e.palco}, esperado contents)`);
+    if (e.presos > 0) ctx.fail(`${quem}: ${e.presos} elemento(s) presos (position: sticky) em "Um dia na arena"`);
+    if (e.telas !== 6 || e.telasAVista !== e.telas) ctx.fail(`${quem}: ${e.telasAVista} de ${e.telas} telas à vista (esperadas as 6 de uma vez)`);
+    if (e.estados > 0) ctx.fail(`${quem}: ${e.estados} elemento(s) com data-estado`);
+  }
+  if (semJs && reduzido && Math.abs(semJs.altura - reduzido.altura) > 2) {
+    ctx.fail(`com movimento reduzido, "Um dia na arena" tem ${reduzido.altura}px; sem JavaScript, ${semJs.altura}px (trecho preso ou altura extra)`);
+  }
+  ctx.log(
+    `parada: sem JavaScript e com movimento reduzido, ${semJs?.telasAVista ?? "?"} e ${reduzido?.telasAVista ?? "?"} telas à vista, nada preso, altura ${semJs?.altura ?? "?"} e ${reduzido?.altura ?? "?"}px`,
+  );
+  return reduzido?.pendentes ?? semJs?.pendentes ?? null;
+}
+
+/** A varredura de cima a baixo: rolagem horizontal, FAB x controle, vídeos e o modo do palco. */
+async function repVarreduraPass(cdp, ctx, { reduzido }) {
+  await setReducedMotion(cdp, reduzido);
+  await navigate(cdp, REPLAY_URL, `carregar /replay a ${ctx.size}`);
+  await sleep(1500);
+  const quem = reduzido ? "movimento reduzido" : "com movimento";
+  const modo = await evalValue(cdp, `document.querySelector(${JSON.stringify(REP_DIA_SELECTOR)})?.dataset.modo ?? null`);
+  const esperado = reduzido ? null : ctx.modo;
+  if (modo !== esperado) ctx.fail(`${quem}: "Um dia na arena" no modo ${modo ?? "parado"} (esperado ${esperado ?? "parado"})`);
+  const v = await evalValue(cdp, measureScript(REP_VIDEO_AMOSTRA), { awaitPromise: true });
+  if (v.overflow > 0) ctx.fail(`${quem}: rolagem horizontal de ${v.overflow}px em y=${v.y} — passa da borda: ${v.offenders.join(", ")}`);
+  if (Math.min(v.maxY, v.endY) < v.maxScroll - v.step) {
+    ctx.fail(`${quem}: a varredura não chegou ao fim da página (foi até y=${v.maxY}, terminou em y=${v.endY}, de ${v.maxScroll})`);
+  }
+  if (v.fabHit) ctx.fail(`${quem}: o FAB do WhatsApp cruza ${v.fabHit.with} em y=${v.fabHit.y}`);
+  if (v.extra.video) {
+    const x = v.extra.video;
+    ctx.fail(
+      `${quem}: um vídeo tocou sem clique em y=${x.y} (${x.classe || "video"}, passo ${x.passo > 0 ? x.passo : "—"}, ${x.estado ?? "sem data-estado"}${x.mudo ? ", mudo" : ", com som"}${x.controles ? ", com controles" : ""}); só o loop do botão, mudo e sem controles, com o passo 4 ativo e sem movimento reduzido`,
+    );
+  }
+  ctx.log(
+    `varredura, ${quem}: modo ${modo ?? "parado"}, rolagem horizontal ${v.overflow > 0 ? `${v.overflow}px` : "nenhuma"}, FAB ${v.fabHit ? "cruza controle" : "livre"}, vídeos ${v.extra.video ? "TOCANDO SEM CLIQUE" : v.extra.loopTocou ? "só o loop do botão no passo 4" : "nenhum tocando"}`,
+  );
+}
+
+/** O Tab pela página: nenhum controle focado sob a barra fixa, coberto ou invisível. */
+async function repTabPass(cdp, ctx) {
+  await setReducedMotion(cdp, false);
+  await navigate(cdp, REPLAY_URL, `carregar /replay para o Tab a ${ctx.size}`);
+  await sleep(1500);
+  let firstLabel = null;
+  let visited = 0;
+  let hidden = 0;
+  const hits = [];
+  for (let i = 0; i < TAB_WALK_MAX_STEPS; i++) {
+    await pressTab(cdp);
+    const focus = await evalValue(cdp, FOCUS_VS_TOPBAR_EXPR, { awaitPromise: true });
+    if (!focus.active) {
+      if (visited > 0) break;
+      continue;
+    }
+    if (focus.active === firstLabel) break;
+    firstLabel ??= focus.active;
+    visited++;
+    if (focus.offscreen) hidden++;
+    if (focus.underBar || focus.centerCovered || focus.invisible) hits.push(focus);
+  }
+  ctx.log(
+    `Tab: ${visited} controles${hidden ? ` (${hidden} fora da tela!)` : ""}, ${hits.length === 0 ? "nenhum sob a barra, coberto ou invisível" : `${hits.length} coberto(s) ou invisível(is)!`}`,
+  );
+  if (visited < 10) ctx.fail(`Tab: só ${visited} controles focados — o percurso não andou pela página`);
+  if (hidden > 0) ctx.fail(`Tab: ${hidden} controle(s) focado(s) ficaram fora da tela`);
+  for (const hit of hits) {
+    const why = hit.underBar
+      ? `ficou sob a barra do topo (topo em y=${hit.top}, barra até y=${hit.barBottom})`
+      : hit.centerCovered
+        ? "ficou coberto no centro por outro elemento"
+        : `ficou focado mas invisível (opacidade efetiva ${hit.opacity})`;
+    ctx.fail(`Tab: ${hit.active} ${why}`);
+  }
+}
+
+/** WCAG 1.4.12: a barra inteira, sem rolagem horizontal e nenhum texto cortado. */
+async function repEspacamentoPass(cdp, ctx, { reduzido }) {
+  await setReducedMotion(cdp, reduzido);
+  await navigate(cdp, REPLAY_URL, `carregar /replay para o 1.4.12 a ${ctx.size}`);
+  await sleep(1200);
+  await evalValue(cdp, REP_ESPACAMENTO_CSS_EXPR);
+  const modo = await evalValue(cdp, `document.querySelector(${JSON.stringify(REP_DIA_SELECTOR)})?.dataset.modo ?? null`);
+  const barra = await evalValue(cdp, TOPBAR_SPACING_EXPR, { awaitPromise: true });
+  const v = await evalValue(cdp, MEASURE_SCRIPT, { awaitPromise: true });
+  const cortes = await evalValue(cdp, REP_CORTADO_EXPR, { awaitPromise: true });
+  const quem = `1.4.12 (${modo ?? "parado"})`;
+  for (const problem of barra.problems) ctx.fail(`${quem}: ${problem}`);
+  if (v.overflow > 0) ctx.fail(`${quem}: rolagem horizontal de ${v.overflow}px em y=${v.y} — passa da borda: ${v.offenders.join(", ")}`);
+  for (const corte of cortes) ctx.fail(`${quem}: ${corte}`);
+  ctx.log(
+    `${quem}: barra ${barra.problems.length === 0 ? "inteira" : "com problema"} (${barra.mode}), rolagem horizontal ${v.overflow > 0 ? `${v.overflow}px` : "nenhuma"}, ${cortes.length === 0 ? "nenhum texto cortado" : `${cortes.length} texto(s) cortado(s)`}`,
+  );
+}
+
+/** Em pilha: o meio da vez de cada passo e o fim da sequência (ou, com o 1.4.12, se cada texto cabe na faixa). */
+async function repPilhaPass(cdp, ctx, { espacado = false } = {}) {
+  await setReducedMotion(cdp, false);
+  await navigate(cdp, REPLAY_URL, `carregar /replay em pilha a ${ctx.size}`);
+  await sleep(1500);
+  if (espacado) {
+    await evalValue(cdp, REP_ESPACAMENTO_CSS_EXPR);
+    await sleep(300);
+  }
+  const r = await evalValue(cdp, repPilhaExpr({ espacado }), { awaitPromise: true });
+  const quem = espacado ? "em pilha com o 1.4.12" : "em pilha";
+  if (!r) return ctx.fail(`${quem}: a página não tem ${REP_DIA_SELECTOR}`);
+  if (r.modo !== "pilha") return ctx.fail(`${quem}: "Um dia na arena" no modo ${r.modo ?? "parado"} (esperado pilha, com toque)`);
+  for (const problema of r.problemas) ctx.fail(`${quem}: ${problema}`);
+  for (const m of r.passos) {
+    const pendente = m.pendente ? ` (pendente${m.altCortado ? `; alternativo cortado em ${m.altCortado}px, quadro provisório` : ""})` : "";
+    const tela = m.tela
+      ? `, tela ${m.tela}${pendente}${m.celular ? `, celular ${m.celular}px` : ""}${m.recorte ? `, recorte ${m.recorte}` : ""}`
+      : "";
+    const loop = m.loop ? `, loop ${m.loop.tocando ? "tocando" : "parado"}${m.loop.mudo ? " mudo" : " COM SOM"}${m.loop.controles ? " COM CONTROLES" : ""}` : "";
+    const escondidas =
+      m.escondidas !== undefined ? `, ${m.escondidas} pedaço(s) de linha sob o botão ou fora da janela${m.falta ? ` (faltam ${m.falta}px)` : ""}` : "";
+    ctx.log(
+      `${quem}, passo ${m.k + 1}: ativo ${m.ativo + 1}, texto de ${m.texto}px numa faixa de ${m.faixa}px (folga ${m.folgas[0]}px em cima, ${m.folgas[1]}px até o botão)${escondidas}${tela}${loop}`,
+    );
+    if (m.loop && (!m.loop.mudo || m.loop.controles)) ctx.fail(`${quem}: o loop do botão toca com som ou com controles`);
+  }
+  if (r.fim) {
+    ctx.log(
+      `${quem}, fim: no meio da vez do passo 6, palco a ${r.fim.presoNoMeio}px do topo preso; ${r.fim.d}px depois, subiu ${r.fim.subiu}px, com o pé a ${r.fim.peMenosPasso6}px do topo do passo 6`,
+    );
+  }
+}
+
+/** Lado a lado: o meio da vez de cada passo. */
+async function repLadoPass(cdp, ctx) {
+  await setReducedMotion(cdp, false);
+  await navigate(cdp, REPLAY_URL, `carregar /replay lado a lado a ${ctx.size}`);
+  await sleep(1500);
+  const r = await evalValue(cdp, REP_LADO_EXPR, { awaitPromise: true });
+  if (!r) return ctx.fail(`lado a lado: a página não tem ${REP_DIA_SELECTOR}`);
+  if (r.modo !== "lado") return ctx.fail(`lado a lado: "Um dia na arena" no modo ${r.modo ?? "parado"} (esperado lado)`);
+  for (const problema of r.problemas) ctx.fail(`lado a lado: ${problema}`);
+  for (const m of r.passos) {
+    if (m.loop && (!m.loop.mudo || m.loop.controles)) ctx.fail("lado a lado: o loop do botão toca com som ou com controles");
+  }
+  const loop = r.passos.find((m) => m.loop)?.loop;
+  ctx.log(
+    `lado a lado: ativos no meio da vez de cada passo ${r.passos.map((m) => m.ativo + 1).join(", ")}; telas ${r.passos.map((m) => `${m.tela}${m.pendente ? " (pendente)" : ""}`).join(", ")}; loop do botão ${loop ? (loop.tocando ? "tocando, mudo, sem controles" : "parado") : "sem vídeo"}`,
+  );
+}
+
+/** /replay#vantagens e o recarregamento abaixo da seção e no meio dela: o mesmo y e o mesmo passo, CLS < 0,1. */
+async function repRecarregarPass(cdp, ctx) {
+  await setReducedMotion(cdp, false);
+  await navigate(cdp, "about:blank", "sair antes de /replay#vantagens");
+  await navigate(cdp, `${REPLAY_URL}#vantagens`, `carregar /replay#vantagens a ${ctx.size}`);
+  await sleep(1500);
+  const ancora = await evalValue(cdp, REP_ANCORA_EXPR, { awaitPromise: true });
+  await sleep(1500);
+  const depois = await evalValue(cdp, REP_ANCORA_EXPR, { awaitPromise: true });
+  if (!ancora) ctx.fail("âncora: a página não tem #vantagens");
+  else {
+    for (const [quando, a] of [
+      ["", ancora],
+      [", 1,5 s depois", depois],
+    ]) {
+      if (Math.abs(a.topo - a.pad) > 2 && !a.noFim) ctx.fail(`/replay#vantagens${quando}: a seção começa em y=${a.topo}, não no scroll-padding-top (${a.pad})`);
+    }
+    if (ancora.cls >= REP_CLS_MAX) ctx.fail(`/replay#vantagens: CLS ${ancora.cls.toFixed(3)} (limite ${REP_CLS_MAX}; ${ancora.fontes.join(", ")})`);
+    ctx.log(
+      `/replay#vantagens: a seção em y=${ancora.topo} (scroll-padding-top ${ancora.pad}), 1,5 s depois em y=${depois.topo}; CLS ${ancora.cls.toFixed(3)}${ancora.fontes.length ? ` (${ancora.fontes.join(", ")})` : ""}`,
+    );
+  }
+  for (const [what, alvo] of [
+    ["abaixo da seção", "abaixo"],
+    ["no meio da vez do passo 3", 2],
+    ["no meio da vez do passo 5", 4],
+  ]) {
+    await navigate(cdp, "about:blank", `sair antes de recarregar ${what}`);
+    await navigate(cdp, REPLAY_URL, `carregar /replay para recarregar ${what} a ${ctx.size}`);
+    await sleep(1200);
+    const antes = await evalValue(cdp, repIrExpr(alvo), { awaitPromise: true });
+    if (!antes) {
+      ctx.fail(`recarregar ${what}: a página não tem ${REP_DIA_SELECTOR}`);
+      continue;
+    }
+    const loaded = cdp.once("Page.loadEventFired");
+    await cdp.send("Page.reload", {});
+    await withTimeout(loaded, `recarregar /replay ${what} a ${ctx.size}`);
+    await sleep(2000);
+    const agora = await evalValue(cdp, REP_ONDE_EXPR, { awaitPromise: true });
+    if (Math.abs(agora.y - antes.y) > 2) ctx.fail(`recarregar ${what}: voltou a y=${agora.y} (estava em y=${antes.y})`);
+    if (agora.ativo !== antes.ativo) ctx.fail(`recarregar ${what}: voltou ao passo ${agora.ativo + 1} (estava no ${antes.ativo + 1})`);
+    if (agora.modo !== antes.modo) ctx.fail(`recarregar ${what}: voltou no modo ${agora.modo ?? "parado"} (estava em ${antes.modo ?? "parado"})`);
+    if (agora.cls >= REP_CLS_MAX) ctx.fail(`recarregar ${what}: CLS ${agora.cls.toFixed(3)} (limite ${REP_CLS_MAX}; ${agora.fontes.join(", ")})`);
+    ctx.log(
+      `recarregar ${what}: y ${antes.y} → ${agora.y}, passo ativo ${antes.ativo + 1} → ${agora.ativo + 1}, modo ${agora.modo ?? "parado"}, CLS ${agora.cls.toFixed(3)}${agora.fontes.length ? ` (${agora.fontes.join(", ")})` : ""}`,
+    );
+  }
+}
+
+/** A 1ª pintura antes da hidratação: o palco preso pelo CSS e só a 1ª tela, sem data-estado. */
+async function repPrimeiraPinturaPass(cdp, ctx) {
+  await setReducedMotion(cdp, false);
+  // Sem cache: o bloqueio vale para cada arquivo (nada sai do cache de memória).
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Network.setBlockedURLs", { urls: [REP_CHUNKS_DO_NEXT] });
+  let r;
+  try {
+    await navigate(cdp, "about:blank", "sair antes da 1ª pintura");
+    await navigate(cdp, REPLAY_URL, `carregar /replay sem os arquivos do Next a ${ctx.size}`);
+    await sleep(800);
+    r = await evalValue(cdp, REP_PRIMEIRA_PINTURA_EXPR, { awaitPromise: true });
+  } finally {
+    await cdp.send("Network.setBlockedURLs", { urls: [] }).catch(() => {});
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: false }).catch(() => {});
+    // Os arquivos bloqueados de propósito não são erro da página.
+    ctx.ignorarErros();
+  }
+  if (!r) return ctx.fail(`1ª pintura: a página não tem ${REP_DIA_SELECTOR}`);
+  for (const m of r) {
+    const quem = `1ª pintura, no meio da vez do passo ${m.k + 1}`;
+    if (m.modo !== null || m.estados > 0) {
+      ctx.fail(`${quem}: a página hidratou (data-modo=${m.modo}, ${m.estados} data-estado); o bloqueio de ${REP_CHUNKS_DO_NEXT} não segurou o JavaScript`);
+      continue;
+    }
+    if (m.posicao !== "sticky") ctx.fail(`${quem}: o palco não está preso (position ${m.posicao})`);
+    if (m.aVista.length !== 1 || m.aVista[0] !== 1) ctx.fail(`${quem}: telas à vista ${JSON.stringify(m.aVista)} (esperada só a 1ª)`);
+  }
+  ctx.log(`1ª pintura (sem hidratar): ${r.map((m) => `passo ${m.k + 1}: palco ${m.posicao}, telas à vista ${JSON.stringify(m.aVista)}`).join("; ")}`);
+}
+
+/**
+ * Page Down e Espaço pela seção, do título dela até passar dela: a cada
+ * parada, o passo ativo e os textos inteiros à vista. Com `limite` (os casos
+ * aceitos pelo Thiago em 27/10/2026), só mede e registra.
+ */
+async function repTecladoPass(cdp, ctx, { limite = false } = {}) {
+  await setReducedMotion(cdp, false);
+  await navigate(cdp, REPLAY_URL, `carregar /replay para o teclado a ${ctx.size}`);
+  await sleep(1500);
+  for (const [nomeDaTecla, tecla] of [
+    ["Page Down", KEYS.PageDown],
+    ["Espaço", KEYS.Space],
+  ]) {
+    await evalValue(
+      cdp,
+      `(() => {
+        document.activeElement?.blur?.();
+        const secao = document.getElementById("dia-na-arena");
+        const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        window.scrollTo({ top: secao.getBoundingClientRect().top + scrollY - pad, behavior: "instant" });
+      })()`,
+    );
+    const paradas = [];
+    for (let i = 0; i < 40; i++) {
+      const parada = await evalValue(cdp, REP_PARADA_EXPR, { awaitPromise: true });
+      paradas.push(parada);
+      if (parada.passou || parada.noFim) break;
+      await pressKey(cdp, tecla);
+    }
+    const modo = paradas[0]?.modo ?? null;
+    const vistos = new Set(paradas.flatMap((p) => p.inteiros));
+    const nunca = [0, 1, 2, 3, 4, 5].filter((k) => !vistos.has(k)).map((k) => k + 1);
+    const ativos = paradas.map((p) => p.ativo + 1).filter((a, i, lista) => a > 0 && a !== lista[i - 1]);
+    const quem = `${nomeDaTecla}${limite ? " (limite conhecido, aceito em 27/10/2026)" : ""}`;
+    ctx.log(
+      `${quem}: modo ${modo ?? "parado"}, ${paradas.length} paradas${ativos.length ? `, ativos ${ativos.join("→")}` : ""}; ${nunca.length === 0 ? "o texto dos 6 passos inteiro à vista em alguma parada" : `textos ${nunca.join(", ")} nunca inteiros à vista`}`,
+    );
+    if (limite) continue;
+    if (modo !== null) ctx.fail(`${nomeDaTecla}: com mouse, "Um dia na arena" no modo ${modo} (esperada a versão parada; a pilha é só com toque)`);
+    if (nunca.length > 0) ctx.fail(`${nomeDaTecla}: o texto dos passos ${nunca.join(", ")} nunca fica inteiro à vista numa parada`);
+  }
+}
+
+/** O peso da página antes de qualquer clique (sem cache, sem rolar); e, só registrado, depois de rolar até o fim. */
+async function repPesoPass(cdp, ctx) {
+  const { rede } = ctx;
+  await setReducedMotion(cdp, false);
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  try {
+    await navigate(cdp, "about:blank", "sair antes do peso");
+    rede.comecar();
+    await navigate(cdp, REPLAY_URL, `carregar /replay para o peso a ${ctx.size}`);
+    await rede.assentar();
+    const carga = rede.parar();
+    const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
+    if (carga.bytes >= REP_PESO_MAX) ctx.fail(`peso: ${kb(carga.bytes)} antes de qualquer clique (limite ${kb(REP_PESO_MAX)})`);
+    ctx.log(
+      `peso antes de qualquer clique (sem rolar): ${kb(carga.bytes)} (${carga.bytes} bytes) em ${carga.n} arquivos; os maiores: ${carga.maiores.map(([url, bytes]) => `${url.replace(/^https?:\/\/[^/]+/, "")} ${kb(bytes)}`).join(", ")}`,
+    );
+    rede.comecar();
+    await evalValue(
+      cdp,
+      `(async () => {
+        for (let y = 0; y <= document.documentElement.scrollHeight; y += Math.floor(innerHeight / 2)) {
+          window.scrollTo({ top: y, behavior: "instant" });
+          await new Promise((resolve) => setTimeout(resolve, 120));
+        }
+      })()`,
+      { awaitPromise: true },
+    );
+    await rede.assentar();
+    const rolagem = rede.parar();
+    ctx.log(`peso: rolando até o fim, sem clicar, mais ${kb(rolagem.bytes)} em ${rolagem.n} arquivos (os prints e as artes que carregam ao chegar perto; só registrado)`);
+  } finally {
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: false }).catch(() => {});
+  }
+}
+
 // Controle positivo da detecção de CSP: uma imagem de origem externa, que a
 // CSP do next.config.ts (img-src 'self' data:) tem que barrar.
 const CSP_CONTROL_HOST = "csp-controle.invalid";
@@ -4687,6 +5572,170 @@ try {
     }
   }
 
+  // --- Página do replay (/replay; plano 2026-10-26-pagina-replay, Tarefa B8) ---
+  // Pela resposta do servidor: 404 é a chave desligada (só confere que nada
+  // da home leva a /replay); 200, ligada (o menu da home leva a ela, e as
+  // passadas abaixo). Cada passada tem o próprio tempo-limite e os próprios
+  // erros de console; um erro numa não derruba as outras.
+  if (!roda("replay")) {
+    console.log("\nPágina do replay: etapa fora de CHECK_BROWSER_ETAPAS");
+  } else {
+    const status = await fetch(REPLAY_URL, { redirect: "manual" })
+      .then((res) => res.status)
+      .catch((error) => `sem resposta (${error.message})`);
+    const sitemap = await fetch(new URL("/sitemap.xml", URL_TO_CHECK))
+      .then((res) => (res.ok ? res.text() : null))
+      .catch(() => null);
+    const sitemapComReplay = !!sitemap && /<loc>[^<]*\/replay<\/loc>/.test(sitemap);
+    const htmlDaHome = await fetch(URL_TO_CHECK).then((res) => res.text());
+    await repMetrics(cdp, { width: 1440, height: 900 });
+    await setReducedMotion(cdp, false);
+    consoleErrors = [];
+    await navigate(cdp, URL_TO_CHECK, "carregar a home para os links do replay");
+    await sleep(1500);
+    const linksDaHome = await evalValue(
+      cdp,
+      `({ todos: document.querySelectorAll('a[href="/replay"]').length, menu: document.querySelectorAll('.topbar__produtos-menu a[href="/replay"]').length })`,
+    );
+    for (const error of consoleErrors) failures.push(`página do replay, home: erro no console: ${error.split("\n")[0]}`);
+    if (sitemap === null) failures.push("página do replay: o /sitemap.xml não respondeu");
+
+    if (status === 404) {
+      console.log("\nPágina do replay: página do replay desligada (chave); GET /replay responde 404.");
+      if (htmlDaHome.includes('href="/replay"')) failures.push('página do replay desligada: o HTML servido da home tem href="/replay"');
+      if (linksDaHome.todos > 0) failures.push(`página do replay desligada: depois de hidratar, a home tem ${linksDaHome.todos} link(s) para /replay`);
+      if (sitemapComReplay) failures.push("página do replay desligada: o sitemap.xml lista /replay");
+      console.log(
+        `  home sem href="/replay" (no HTML servido: ${htmlDaHome.includes('href="/replay"') ? "COM" : "nenhum"}; depois de hidratar: ${linksDaHome.todos}); sitemap.xml ${sitemapComReplay ? "COM" : "sem"} /replay`,
+      );
+    } else if (status !== 200) {
+      failures.push(`página do replay: GET /replay respondeu ${status} (esperado 200 com a chave ligada, 404 desligada)`);
+    } else {
+      console.log("\nPágina do replay: ligada (GET /replay responde 200).");
+      if (linksDaHome.menu === 0) failures.push('página do replay ligada: o menu "Produtos ▾" da home não tem href="/replay"');
+      if (!sitemapComReplay) failures.push("página do replay ligada: o sitemap.xml não lista /replay");
+      console.log(
+        `  home: ${linksDaHome.menu} link(s) para /replay no menu "Produtos ▾" (${linksDaHome.todos} na página); sitemap.xml ${sitemapComReplay ? "com" : "SEM"} /replay`,
+      );
+
+      // A rede (o peso) e o CLS de cada documento, só nesta etapa.
+      await cdp.send("Network.enable");
+      const rede = (() => {
+        let ativa = false;
+        let ultimo = 0;
+        let pedidos = new Map();
+        let recebidos = [];
+        cdp.on("Network.requestWillBeSent", (params) => {
+          if (!ativa) return;
+          pedidos.set(params.requestId, params.request.url);
+          ultimo = Date.now();
+        });
+        cdp.on("Network.loadingFinished", (params) => {
+          if (!ativa || !pedidos.has(params.requestId)) return;
+          recebidos.push([pedidos.get(params.requestId), params.encodedDataLength]);
+          pedidos.delete(params.requestId);
+          ultimo = Date.now();
+        });
+        cdp.on("Network.loadingFailed", (params) => {
+          if (!ativa) return;
+          pedidos.delete(params.requestId);
+          ultimo = Date.now();
+        });
+        return {
+          comecar() {
+            ativa = true;
+            ultimo = Date.now();
+            pedidos = new Map();
+            recebidos = [];
+          },
+          /** A rede parada: nada pendente e 1,5 s sem pedido nem resposta (até 12 s). */
+          async assentar() {
+            const fim = Date.now() + 12_000;
+            while (Date.now() < fim && (pedidos.size > 0 || Date.now() - ultimo < 1500)) await sleep(100);
+          },
+          parar() {
+            ativa = false;
+            return {
+              bytes: recebidos.reduce((soma, [, bytes]) => soma + bytes, 0),
+              n: recebidos.length,
+              maiores: [...recebidos].sort((a, b) => b[1] - a[1]).slice(0, 4),
+            };
+          },
+        };
+      })();
+      const { identifier: clsScript } = await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: REP_CLS_OBSERVER });
+      const repCtx = (size) => ({
+        ...size,
+        size: repSize(size),
+        rede,
+        fail: (message) => failures.push(`página do replay a ${repSize(size)}: ${message}`),
+        log: (message) => console.log(`  ${message}`),
+        ignorarErros: () => {
+          consoleErrors = [];
+        },
+      });
+      const runRepPass = async (ctx, what, pass, ms) => {
+        consoleErrors = [];
+        try {
+          await repMetrics(cdp, ctx);
+          return await withTimeout(pass(), `página do replay a ${ctx.size}, ${what}`, ms);
+        } catch (error) {
+          ctx.fail(`${what}: erro na passada (${error.message}); as seguintes continuam`);
+          return null;
+        } finally {
+          await cdp.send("Emulation.setScriptExecutionDisabled", { value: false }).catch(() => {});
+          await cdp.send("Network.setBlockedURLs", { urls: [] }).catch(() => {});
+          await setReducedMotion(cdp, false).catch(() => {});
+          for (const error of consoleErrors) ctx.fail(`${what}: erro no console: ${error.split("\n")[0]}`);
+        }
+      };
+      const passadas = [
+        ...REP_LARGURAS.flatMap((size) => [
+          { size, what: "parada", run: (ctx) => repParadaPass(cdp, ctx) },
+          { size, what: "varredura com movimento", run: (ctx) => repVarreduraPass(cdp, ctx, { reduzido: false }) },
+          { size, what: "varredura com movimento reduzido", run: (ctx) => repVarreduraPass(cdp, ctx, { reduzido: true }) },
+          { size, what: "Tab", run: (ctx) => repTabPass(cdp, ctx), ms: 180_000 },
+        ]),
+        { size: REP_LARGURAS[0], what: "1.4.12 em pilha", run: (ctx) => repEspacamentoPass(cdp, ctx, { reduzido: false }) },
+        { size: REP_LARGURAS[0], what: "1.4.12 parada", run: (ctx) => repEspacamentoPass(cdp, ctx, { reduzido: true }) },
+        ...REP_PILHA_SIZES.flatMap((size) => [
+          { size, what: "em pilha", run: (ctx) => repPilhaPass(cdp, ctx) },
+          { size, what: "em pilha com o 1.4.12", run: (ctx) => repPilhaPass(cdp, ctx, { espacado: true }) },
+        ]),
+        ...REP_LADO_SIZES.map((size) => ({ size, what: "lado a lado", run: (ctx) => repLadoPass(cdp, ctx) })),
+        ...REP_RECARREGAR_SIZES.flatMap((size) => [
+          { size, what: "âncora e recarregar", run: (ctx) => repRecarregarPass(cdp, ctx) },
+          { size, what: "1ª pintura", run: (ctx) => repPrimeiraPinturaPass(cdp, ctx) },
+        ]),
+        ...REP_TECLADO_SIZES.map((size) => ({ size, what: "teclado", run: (ctx) => repTecladoPass(cdp, ctx) })),
+        ...REP_TECLADO_LIMITES.map((size) => ({ size, what: "teclado (limite)", run: (ctx) => repTecladoPass(cdp, ctx, { limite: true }) })),
+        ...REP_PESO_SIZES.map((size) => ({ size, what: "peso", run: (ctx) => repPesoPass(cdp, ctx) })),
+      ];
+      // Só algumas passadas (para iterar): CHECK_BROWSER_REPLAY=pilha,peso
+      // roda as que têm um desses trechos no nome.
+      const soAs = process.env.CHECK_BROWSER_REPLAY?.split(",").map((trecho) => trecho.trim()).filter(Boolean) ?? null;
+      let pendentes = null;
+      try {
+        for (const { size, what, run, ms } of passadas) {
+          if (soAs && !soAs.some((trecho) => what.includes(trecho))) continue;
+          const ctx = repCtx(size);
+          console.log(`\nPágina do replay a ${ctx.size} (${what}):`);
+          const resultado = await runRepPass(ctx, what, () => run(ctx), ms);
+          if (what === "parada" && Array.isArray(resultado)) pendentes ??= resultado;
+        }
+      } finally {
+        await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: clsScript }).catch(() => {});
+        await cdp.send("Network.disable").catch(() => {});
+        await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
+      }
+      // Os prints que faltam ficam no quadro de "print pendente" na prévia
+      // (aceito); a página só vai ao ar com os 8 (§10.13, teste da B4).
+      console.log(
+        `\nPágina do replay: ${pendentes ? `${pendentes.length} print(s) pendente(s)${pendentes.length ? ` (${pendentes.join(", ")})` : ""}` : "prints pendentes não contados"} — aceito na prévia; a página só vai ao ar com os 8 prints (docs/landing-copy.md §10.13).`,
+      );
+    }
+  }
+
   cdp.close();
 } catch (error) {
   if (!(error instanceof CheckAborted)) failures.push(`a checagem não terminou: ${error.message}`);
@@ -4711,5 +5760,6 @@ console.log(
     "Catálogo (1440×900 e 360×740): sem JavaScript, os 10 produtos e o <details>; mouse, teclado, miniaturas e filtro; altura constante; link direto e voltar; reduced motion instantâneo; o loop para em 5 s; um vídeo por vez; e, numa largura só, o histórico com o Next, a Visão geral cabendo sem rolar (1440×900 e 1280×800), a superfície sem crescer de caixa zerada, Tab até o ±2, o popover dentro da janela e sem misturar os itens, a pista de rolagem do painel a 390×844, o menu da barra, o toque, as cores forçadas e o 1.4.12 a 320 px; e o texto do cartão do centro (10 produtos, 360×740, 390×844 e 1440×900) cabendo sem rolar sobre o véu opaco e alcançável com o 1.4.12 e a fonte a 200%. " +
     "Menu fecha e o foco não fica coberto nem invisível ao sair com Tab; só um vídeo toca por vez na página (o do painel do catálogo, trocando pela fita) e o vídeo do hero, se existir, não toca por cima; " +
     "no Tab pela página (360/390/1024/1200px), nenhum controle focado fica sob a barra fixa do topo, coberto ou invisível; " +
-    "com o espaçamento de texto da WCAG 1.4.12 (360–1440px), nada da barra é cortado e ela não cobre o hero.",
+    "com o espaçamento de texto da WCAG 1.4.12 (360–1440px), nada da barra é cortado e ela não cobre o hero. " +
+    "Página do replay: desligada (404), nada da home leva a /replay e o sitemap não a lista; ligada, o menu da home leva a ela e, a 360, 390, 1024 e 1440 px, sem rolagem horizontal, erro no console ou vídeo tocando sem clique (só o loop do botão no passo 4), parada e completa sem JavaScript e com movimento reduzido (sem trecho preso), Tab sem controle sob a barra e o 1.4.12 sem nada cortado; em pilha, cada texto entre o palco e o botão do WhatsApp (e inteiro em algum ponto com o 1.4.12), o celular com 150 px ou mais e o ponto de foco no recorte, e o palco solta com o passo 6; lado a lado, cada passo ativo no meio da vez dele; a âncora e o recarregamento no mesmo lugar e no mesmo passo com CLS abaixo de 0,1; a 1ª pintura já presa; o teclado com mouse com todos os textos inteiros (os limites aceitos só medidos); e menos de 1 MB antes de qualquer clique.",
 );
