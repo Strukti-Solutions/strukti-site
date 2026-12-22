@@ -186,7 +186,7 @@ describe("home — links do replay para /replay (chave da página)", () => {
     expect(html).not.toContain("camera-replay.vercel.app");
   });
 
-  it("com PAGINA_REPLAY=1, o 'Quero saber mais' e o link da página do replay e o item do menu Produtos levam a /replay; os outros 9 seguem no formulário", () => {
+  it("com PAGINA_REPLAY=1, o 'Quero saber mais' e o link da página do replay e o item do menu Produtos levam a /replay; os outros 10 seguem no formulário", () => {
     vi.stubEnv("PAGINA_REPLAY", "1");
     const { html, doc } = servidor();
 
@@ -199,7 +199,7 @@ describe("home — links do replay para /replay (chave da página)", () => {
     expect(html.match(/href="\/replay"/g)).toHaveLength(3);
 
     const outros = CATALOGO.filter((item) => item.slug !== "replay");
-    expect(outros).toHaveLength(9);
+    expect(outros).toHaveLength(10);
     for (const item of outros) {
       expect(saberMais(doc, item.slug), item.slug).toBe("#contato");
       expect(doc.querySelector(`#${item.slug} .catalogo__site`), item.slug).toBeNull();
