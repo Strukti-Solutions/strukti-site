@@ -5857,7 +5857,13 @@ try {
 } finally {
   browser.kill();
   await sleep(500);
-  rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  // O Windows pode segurar um arquivo do perfil por mais um instante: sobra
+  // uma pasta temporária, e o resultado da checagem não se perde por isso.
+  try {
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`Aviso: não deu para apagar o perfil temporário do navegador (${error.code}): ${userDataDir}`);
+  }
 }
 
 if (failures.length > 0) {

@@ -89,10 +89,58 @@ describe("AncoraNoLugar", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
-  it("uma vez só: a rolagem depois de pôr o alvo no lugar é da pessoa", async () => {
+  // Medido no celular (390 × 844) com a máquina ocupada: a página engasgava
+  // 150 ms no meio da rolagem suave, o salto saía com a animação andando, o
+  // navegador somava os dois e o alvo parava até 1.084 px além do lugar.
+  it("se o alvo sai do lugar depois do salto (a rolagem suave ainda andava), põe de novo, até ele ficar", async () => {
     comAncora("vantagens");
+    const alvo = document.getElementById("vantagens")!;
+    let topo = 1203;
+    vi.spyOn(alvo, "getBoundingClientRect").mockImplementation(() => ({ top: topo }) as DOMRect);
+    scrollIntoView.mockImplementation(() => {
+      topo = 80;
+    });
     await montarEChegarAsFontes();
     act(() => vi.advanceTimersByTime(150));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    topo = -455;
+    window.dispatchEvent(new Event("scroll"));
+    act(() => vi.advanceTimersByTime(150));
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+    act(() => vi.advanceTimersByTime(5000));
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("se a pessoa mexe na página depois do salto, não põe de novo", async () => {
+    comAncora("vantagens");
+    const alvo = document.getElementById("vantagens")!;
+    let topo = 80;
+    vi.spyOn(alvo, "getBoundingClientRect").mockImplementation(() => ({ top: topo }) as DOMRect);
+    await montarEChegarAsFontes();
+    act(() => vi.advanceTimersByTime(150));
+    window.dispatchEvent(new Event("touchstart"));
+    topo = -300;
+    window.dispatchEvent(new Event("scroll"));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("desiste depois de algumas vezes, se o alvo nunca fica no lugar", async () => {
+    comAncora("vantagens");
+    const alvo = document.getElementById("vantagens")!;
+    let topo = 0;
+    vi.spyOn(alvo, "getBoundingClientRect").mockImplementation(() => ({ top: (topo += 50) }) as DOMRect);
+    await montarEChegarAsFontes();
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(scrollIntoView).toHaveBeenCalledTimes(5);
+  });
+
+  it("com o alvo no lugar, a rolagem seguinte é da pessoa", async () => {
+    comAncora("vantagens");
+    await montarEChegarAsFontes();
+    act(() => vi.advanceTimersByTime(300));
     window.dispatchEvent(new Event("scroll"));
     act(() => vi.advanceTimersByTime(1000));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
