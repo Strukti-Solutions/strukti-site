@@ -532,3 +532,25 @@ não ƒ) — sem middleware, sem função por visita, com cache de CDN normal.
 - Pendências: a decisão do dono sobre a rolagem interna do painel; a aprovação dos textos novos dos reais; as capturas reais das telas; a arte final dos 10 itens; testes em Safari/iOS e Firefox de verdade; páginas próprias por produto (o `#slug` foi pensado para trocar de destino quando existirem); um interesse próprio para sites no formulário (pede mudança na validação do servidor).
 
 **Revisão de 05/11/2026 (Air Central):** o Air Central entra como 4º produto real, na 3ª posição (Replay, Rota de Vendas, Air Central e Fleet Analytics BI, alternando hardware e aplicativo, e depois os 7 fictícios): o catálogo passa a 11 itens. É uma central de ar-condicionado para salas de aula: um programa de computador fala com módulos ESP em rede mesh, um por sala, que ligam e desligam o ar por infravermelho seguindo a grade das aulas. Fica "Em desenvolvimento", sem vídeo de demonstração (o painel mostra a arte grande, como nos fictícios), sem site e com "Outro assunto" no formulário. Os fatos vêm do código do projeto (`github.com/Segunddo/Air_Central`), não do site; os textos são proposta, aguardando aprovação em `docs/landing-copy.md`, e nada de cliente, instalação ou resultado medido. A arte é própria, feita no kit da série (`scripts/catalogo-arte/air-central/`, com o loop de 5 s dos reais), e leva o selo "Ilustração do conceito" pela regra da ADR-009, item 4: o módulo seria uma placa dentro de uma caixinha impressa em 3D, no formato parecido com o de um Mac mini, e essa caixa ainda é conceito. As telas usam a moldura de navegador, porque a central é um programa de computador.
+
+---
+
+## ADR-012 — Página do replay (`/replay`) para o dono da quadra, atrás de uma chave
+
+**Data:** 26/10/2026, com as respostas de 27/10/2026
+**Decisão de:** Thiago (cliente), com o Claude
+**Status:** aceita; a página espera os portões do `README.md` com a chave desligada
+
+**Contexto:** o "Quero saber mais" do replay precisava de um destino. O público da landing é o dono da quadra, e o app do replay é a tela do jogador. Spec: `docs/superpowers/specs/2026-10-26-pagina-replay-design.md` (Q1–Q25). Texto aprovado: `docs/landing-copy.md` §10.
+
+**Decisão:**
+1. **Página própria no site da Strukti**, que vende um pacote só (reservas, pagamento e replay). O botão principal é o WhatsApp ("Quero o piloto na minha quadra"). Sem preço, sem nome de concorrente e sem cliente, número ou depoimento inventado.
+2. **Chave `paginaReplay`, desligada.** Desligada, `/replay` responde 404, fica fora do `sitemap.xml` e a landing não muda. Ligada, a página existe e os três links da landing levam a ela, juntos.
+3. **Prints reais do app, com dados de demonstração** e o selo que diz isso. O print que falta aparece como "Print pendente", e um teste impede ligar a chave sem os 8.
+4. **Uma só sequência guiada pela rolagem, "Um dia na arena".** O layout preso nasce na 1ª pintura, pelo CSS (`scripting: enabled`, sem movimento reduzido, altura mínima de 600 px), sem `sessionStorage` nem `window.scrollTo`. Sem JavaScript ou com movimento reduzido, os 6 passos aparecem parados e completos.
+5. **Os trilhos se chamam "Jogador" e "Você"**, e no passo 3 ("O jogo acontece") nenhum lado acende.
+
+**Consequências:**
+- O Page Down avança quase uma tela: num tablet em pé com teclado ele pula passos e, no computador, às vezes a tela de um passo. É um limite conhecido, aceito pelo Thiago em 27/10/2026.
+- O `check:browser` ganhou a etapa `replay`, que só roda com a página ligada.
+- A ideia do PR #15 (o "Quero saber mais" de um produto leva à página dele) entrou aqui; o destino do replay deixou de ser o app.

@@ -505,5 +505,25 @@ Ligada, o "Quero saber mais" e o "Ver a página do replay" do catálogo e o
 do replay (camera-replay.vercel.app) não fica na landing, só na página do
 replay.
 
+Portões para ligar a chave (`siteConfig.paginaReplay = true`):
+
+1. Pagamento ligado em produção no app do replay.
+2. PR do app no ar (lances por 7 dias e botão "Compartilhar"),
+   https://github.com/Strukti-Solutions/Camera_Replay/pull/1.
+3. Arena "Teste" suspensa em produção.
+4. Os 8 prints prontos. Faltam 4: `pagamento` e `painel-agenda` (sandbox do
+   Asaas), `minhas-reservas-lance` e `painel-camera-lances` (R2 e câmera da
+   bancada). Até lá, o lugar deles mostra "Print pendente", e um teste não
+   deixa ligar a chave. Como tirar: `scripts/replay-prints/README.md`.
+
+Para ver a página localmente: `PAGINA_REPLAY=1 npm run dev` e abrir
+`http://localhost:3000/replay`. A chave é lida no build: num build de
+produção, a variável precisa estar no `npm run build`.
+
+Limite conhecido de "Um dia na arena", aceito em 27/10/2026: o Page Down
+avança quase uma tela. Num tablet em pé com teclado ele pula passos; no
+computador, às vezes a tela de um passo. A rolagem, o toque e as setas
+passam por todos.
+
 Não publicar (fazer deploy real) enquanto essas pendências não forem resolvidas.
 Rode `npm run check:placeholders` antes do deploy para confirmar.

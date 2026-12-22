@@ -173,6 +173,12 @@ existir, espere) e apague o lock no fim, mesmo com erro.
    algum passar do limite. Em 27/10/2026, os AVIFs ficaram entre 26 e 45 KB
    (uns 130 KB os quatro). O `TelaPrint` carrega com `loading="lazy"`.
 
+   Em 21/12/2026, os AVIFs de `painel-horarios` e `folha-qr` foram refeitos a
+   partir de uma cópia reduzida da captura (2000×1250, ampliada para
+   2880×1800), porque os PNGs brutos se perderam. O conteúdo é o mesmo, com um
+   pouco menos de nitidez em tela de alta densidade. Saem de novo do app na
+   próxima rodada de capturas, junto com os 4 que faltam.
+
 5. **Conferir à vista** cada print: só "Arena Exemplo", nomes "X Exemplo",
    e-mails `@exemplo.invalid`, nenhum "localhost", nenhum "pagar na arena",
    o QR e o endereço da folha ilegíveis. Depois, acrescentar o nome a
